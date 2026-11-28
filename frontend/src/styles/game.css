@@ -1111,6 +1111,8 @@
 .g-after { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
 .g-after__card { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .g-after__card--row { flex-direction: row; align-items: flex-start; }
+.g-after__card--row .g-bit { flex: 1; min-width: 0; }
+.g-status-chip--float { flex: none; margin-left: auto; }
 .g-after__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; min-height: 24px; }
 .g-review { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .g-review__who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 24px; }

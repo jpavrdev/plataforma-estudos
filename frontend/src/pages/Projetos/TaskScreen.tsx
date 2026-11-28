@@ -35,7 +35,7 @@ export function TaskScreen({
   taskMeta: SprintData['sprint'] | null;
   previousTasks: SprintTaskView[];
   onBack: () => void;
-  onDeliver: () => void;
+  onDeliver: (testsTotal: number) => void;
 }) {
   const { t } = useTranslation();
   const mainRef = useRef<HTMLElement>(null);
@@ -180,7 +180,7 @@ export function TaskScreen({
             <span>{running ? t('projects.running') : t('projects.runTests')}</span>
           </button>
           {allPassed ? (
-            <button type="button" className="g-btn g-btn--primary g-deliver-in" onClick={onDeliver}>
+            <button type="button" className="g-btn g-btn--primary g-deliver-in" onClick={() => onDeliver(total)}>
               <span>{t('projects.deliver')}</span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>

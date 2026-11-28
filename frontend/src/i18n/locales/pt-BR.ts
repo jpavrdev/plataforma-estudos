@@ -992,11 +992,9 @@ export const ptBR = {
     rewardXp: 'XP ganho',
     rewardPts: 'pts na sprint',
     rewardTests: 'testes passando',
-    reviewAria: 'Revisão do Davi',
+    bitReviewAria: 'Recado do Bit',
+    bitReviewMsg: '"{{title}}" passou em todos os testes: {{total}} de {{total}} verdes. Pode seguir pra próxima.',
     chipApproved: 'APROVADA',
-    daviTyping: 'Davi está digitando',
-    daviReviewMsg:
-      'Normalizar o e-mail antes de consultar o banco foi a decisão certa. Pode seguir pra próxima.',
     nextAria: 'Próxima task',
     nextUnlocked: 'PRÓXIMA TASK DESTRAVADA',
     nextLabel: 'PRÓXIMA TASK',

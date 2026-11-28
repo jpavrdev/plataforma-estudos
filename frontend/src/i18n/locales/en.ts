@@ -990,11 +990,9 @@ export const en: typeof ptBR = {
     rewardXp: 'XP earned',
     rewardPts: 'sprint pts',
     rewardTests: 'tests passing',
-    reviewAria: 'Davi\'s review',
+    bitReviewAria: "Bit's word",
+    bitReviewMsg: '"{{title}}" passed every test: {{total}} of {{total}} green. On to the next one.',
     chipApproved: 'APPROVED',
-    daviTyping: 'Davi is typing',
-    daviReviewMsg:
-      'Normalizing the e-mail before querying the database was the right call. On to the next one.',
     nextAria: 'Next task',
     nextUnlocked: 'NEXT TASK UNLOCKED',
     nextLabel: 'NEXT TASK',

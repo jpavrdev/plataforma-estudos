@@ -28,6 +28,7 @@ export function BitGuide({
   mascotSize = 104,
   enter = true,
   enterDelay = '.16s',
+  speakDelay = SPEAK_DELAY,
 }: {
   line: string;
   cheer: boolean;
@@ -35,6 +36,7 @@ export function BitGuide({
   mascotSize?: number;
   enter?: boolean;
   enterDelay?: string;
+  speakDelay?: number;
 }) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
@@ -56,9 +58,9 @@ export function BitGuide({
   // The first line waits for the entrance choreography before typing.
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = window.setTimeout(() => setStarted(true), reduced ? 0 : SPEAK_DELAY);
+    const id = window.setTimeout(() => setStarted(true), reduced ? 0 : speakDelay);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [speakDelay]);
 
   // A cheer freezes the line in flight and shows it whole (Q11) even if the
   // line changes mid-cheer (the board refresh rewords the intro); when it

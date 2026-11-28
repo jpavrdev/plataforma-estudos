@@ -43,6 +43,8 @@ export function Projects() {
   const [failed, setFailed] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [celebratingId, setCelebratingId] = useState<string | null>(null);
+  // How many tests the delivered task had; the celebration speaks real numbers.
+  const [testsTotal, setTestsTotal] = useState(5);
   // After the sprint ends, "back to projects" shows the finished board.
   const [forceBoard, setForceBoard] = useState(false);
 
@@ -155,6 +157,7 @@ export function Projects() {
                 nextTask={nextTask}
                 taskIndex={celebrating.position}
                 totalTasks={data.sprint.totalTasks}
+                testsTotal={testsTotal}
                 ranking={data.ranking}
                 onComplete={() => completeFromCelebration(celebrating.id)}
               />
@@ -170,10 +173,11 @@ export function Projects() {
                     .reverse() ?? []
                 }
                 onBack={() => setOpenTaskId(null)}
-                onDeliver={() => {
+                onDeliver={(deliveredTests) => {
                   // Delivering leaves the editor: forgetting to clear this
                   // reopens the task screen as soon as the next task is picked.
                   setOpenTaskId(null);
+                  setTestsTotal(deliveredTests);
                   setCelebratingId(doing.id);
                 }}
               />

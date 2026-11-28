@@ -2,10 +2,12 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, ChevronUp, Lock, Unlock } from '../../components/Icons';
 import type { SprintData, SprintTaskView } from '../../services/sprints';
+import { BitGuide, CHEER_MS } from './BitGuide';
 
-// Celebration timings, straight from the spec: the reviewer answers at 2.4s,
-// the next task unlocks at 3.1s and the ranking rows swap at 3.6s.
-const DAVI_MS = 2400;
+// Celebration timings, straight from the spec: Bit answers at 2.4s, the next
+// task unlocks at 3.1s and the ranking rows swap at 3.6s. He cheers for the
+// delivery first (M9 also serves deliveries).
+const REPLY_MS = 2400;
 const UNLOCK_MS = 3100;
 const RANK_MS = 3600;
 
@@ -17,7 +19,7 @@ const LEVEL_BASE = 340;
 const LEVEL_MAX = 500;
 
 // Screen 3 of the sprint game: the task is approved. The stamp slams, the XP
-// counts up, the reviewer says his word, the next task unlocks and the
+// counts up, Bit cheers and says his word, the next task unlocks and the
 // ranking row climbs. Only counting and the three timers live in JS.
 export function TaskDone({
   sprint,
@@ -25,6 +27,7 @@ export function TaskDone({
   nextTask,
   taskIndex,
   totalTasks,
+  testsTotal,
   ranking,
   onComplete,
 }: {
@@ -33,13 +36,15 @@ export function TaskDone({
   nextTask: SprintTaskView | null;
   taskIndex: number;
   totalTasks: number;
+  testsTotal: number;
   ranking: SprintData['ranking'];
   onComplete: () => void;
 }) {
   const { t } = useTranslation();
   const mainRef = useRef<HTMLElement>(null);
   const [xp, setXp] = useState(0);
-  const [daviDone, setDaviDone] = useState(false);
+  const [cheering, setCheering] = useState(true);
+  const [approved, setApproved] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [rankMoved, setRankMoved] = useState(false);
   const timers = useRef<number[]>([]);
@@ -47,6 +52,26 @@ export function TaskDone({
   const xpTotal = task.points * XP_PER_POINT;
   const levelNow = LEVEL_BASE + xp;
   const levelLeft = LEVEL_MAX - levelNow;
+
+  useEffect(() => {
+    mainRef.current?.focus();
+    for (let step = 1; step <= XP_STEPS; step++) {
+      timers.current.push(
+        window.setTimeout(() => {
+          const k = step / XP_STEPS;
+          setXp(Math.round(xpTotal * (1 - Math.pow(1 - k, 3))));
+        }, 1100 + step * XP_STEP_MS),
+      );
+    }
+    timers.current.push(
+      window.setTimeout(() => setCheering(false), CHEER_MS + 200),
+      window.setTimeout(() => setApproved(true), REPLY_MS),
+      window.setTimeout(() => setUnlocked(true), UNLOCK_MS),
+      window.setTimeout(() => setRankMoved(true), RANK_MS),
+    );
+    return () => timers.current.forEach(window.clearTimeout);
+    // The screen remounts per delivered task; counting starts once.
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // C11 over real data: the board's ranking predates this delivery, so the
   // fresh total decides how many rows above the student just got jumped.
@@ -73,25 +98,6 @@ export function TaskDone({
             ? [{ key: 'you', name: t('projects.you'), pts: xp >= xpTotal ? newPoints : basePoints, pos: youRow.position, you: true }]
             : []),
         ];
-
-  useEffect(() => {
-    mainRef.current?.focus();
-    for (let step = 1; step <= XP_STEPS; step++) {
-      timers.current.push(
-        window.setTimeout(() => {
-          const k = step / XP_STEPS;
-          setXp(Math.round(xpTotal * (1 - Math.pow(1 - k, 3))));
-        }, 1100 + step * XP_STEP_MS),
-      );
-    }
-    timers.current.push(
-      window.setTimeout(() => setDaviDone(true), DAVI_MS),
-      window.setTimeout(() => setUnlocked(true), UNLOCK_MS),
-      window.setTimeout(() => setRankMoved(true), RANK_MS),
-    );
-    return () => timers.current.forEach(window.clearTimeout);
-    // The screen remounts per delivered task; counting starts once.
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <main className="g-done" ref={mainRef} tabIndex={-1}>
@@ -152,7 +158,7 @@ export function TaskDone({
               <span>{t('projects.rewardPts')}</span>
             </div>
             <div className="g-reward g-pop" style={{ ['--d' as string]: '1.24s' }}>
-              <b>5/5</b>
+              <b>{testsTotal}/{testsTotal}</b>
               <span>{t('projects.rewardTests')}</span>
             </div>
           </div>
@@ -160,24 +166,21 @@ export function TaskDone({
       </section>
 
       <div className="g-after">
-        {/* C9 · the reviewer types, then approves */}
-        <section className="g-tile g-after__card g-after__card--row g-enter" style={{ ['--d' as string]: '.5s' }} aria-label={t('projects.reviewAria')}>
-          <span className="g-avatar g-avatar--lg g-avatar--davi" aria-hidden="true">D</span>
-          <div className="g-review" aria-live="polite">
-            <div className="g-review__who">
-              <span className="g-who">DAVI · {t('projects.roleReviewer')}</span>
-              {daviDone && (
-                <span className="g-status-chip g-pop">{t('projects.chipApproved')}</span>
-              )}
-            </div>
-            {!daviDone ? (
-              <p className="g-bubble g-bubble--typing" aria-label={t('projects.daviTyping')}>
-                <span className="g-dots" aria-hidden="true"><span /><span /><span /></span>
-              </p>
-            ) : (
-              <p className="g-bubble" key="done">{t('projects.daviReviewMsg')}</p>
-            )}
-          </div>
+        {/* C9 · Bit cheers for the delivery, then says his word over the real numbers */}
+        <section className="g-tile g-after__card g-after__card--row g-enter" style={{ ['--d' as string]: '.5s' }} aria-label={t('projects.bitReviewAria')}>
+          <BitGuide
+            line={t('projects.bitReviewMsg', { title: task.title, total: testsTotal })}
+            cheer={cheering}
+            mascotLabel={t('projects.bitAria')}
+            mascotSize={64}
+            enter={false}
+            speakDelay={REPLY_MS}
+          />
+          {approved && (
+            <span className="g-status-chip g-status-chip--float g-pop" aria-hidden="true">
+              {t('projects.chipApproved')}
+            </span>
+          )}
         </section>
 
         {/* C10 · the next task unlocks */}
