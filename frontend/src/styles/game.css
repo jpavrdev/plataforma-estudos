@@ -695,6 +695,7 @@
 .g-t { color: #8fe3bd; }
 .g-s { color: #ffb48c; }
 .g-c { color: #9a8dae; }
+.g-n { color: var(--g-violet-2); }
 /* The textarea sits on the painted layer; its padding-left must match the
    painted text origin (8px of pane padding + 48px of line number). */
 .g-code-input {
@@ -789,6 +790,14 @@
   color: var(--g-ok-text);
   font-size: 14px;
   font-weight: 600;
+}
+.g-result__code {
+  margin: 0;
+  max-height: 140px;
+  overflow: auto;
+  font-family: var(--font-code);
+  font-size: 12px;
+  white-space: pre-wrap;
 }
 
 /* ---------- screen 3 · task done ---------- */

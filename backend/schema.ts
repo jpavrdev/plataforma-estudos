@@ -1430,16 +1430,44 @@ export const sprintTasks = pgTable(
         description: text("description").notNull(),
         points: integer("points").notNull(),
         tag: varchar("tag", { length: 40 }).notNull(),
+        language: challengeLanguage("language").notNull().default("python"),
+        kind: challengeKind("kind").default("function").notNull(),
+        entryPoint: varchar("entry_point", { length: 80 }),
         starterCode: text("starter_code").notNull(),
-        // Spec criteria and the task's test list. Plain content until the
-        // runner grading lands; then tests become real executable cases.
+        // The spec criteria the PO wrote; they light up with their test.
         criteria: jsonb("criteria").$type<string[]>().notNull().default([]),
-        tests: jsonb("tests").$type<{ name: string; ms: number }[]>().notNull().default([]),
+        // Deprecated display-only list; real cases live in sprint_task_tests.
+        tests: jsonb("tests")
+            .$type<{ name: string; ms: number }[]>()
+            .notNull()
+            .default([]),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     },
     (table) => [
         unique().on(table.sprintId, table.position),
         index("sprint_tasks_sprint_id_idx").on(table.sprintId),
+    ],
+);
+
+// A task's executable cases, mirroring the challenge tests: input is the JSON
+// array of arguments for the entry point, expected_output the JSON return.
+export const sprintTaskTests = pgTable(
+    "sprint_task_tests",
+    {
+        id: uuid("id").primaryKey().defaultRandom(),
+        taskId: uuid("task_id")
+            .references(() => sprintTasks.id, { onDelete: "cascade" })
+            .notNull(),
+        position: integer("position").notNull(),
+        name: varchar("name", { length: 80 }).notNull(),
+        input: text("input").notNull(),
+        expectedOutput: text("expected_output").notNull(),
+        isPublic: boolean("is_public").notNull().default(true),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    },
+    (table) => [
+        unique().on(table.taskId, table.position),
+        index("sprint_task_tests_task_id_idx").on(table.taskId),
     ],
 );
 

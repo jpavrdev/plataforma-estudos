@@ -5,6 +5,7 @@ import {
     getCurrentSprint,
     getSprintTask,
     postSprintCode,
+    postRunTask,
     postClaimTask,
     postReturnTask,
     postCompleteTask,
@@ -19,6 +20,7 @@ const router = Router();
 router.get("/sprints/current", ...gate, getCurrentSprint);
 router.get("/sprints/tasks/:taskId", ...gate, getSprintTask);
 router.post("/sprints/tasks/:taskId/code", ...gate, postSprintCode);
+router.post("/sprints/tasks/:taskId/run", ...gate, postRunTask);
 router.post("/sprints/tasks/:taskId/claim", ...gate, postClaimTask);
 router.post("/sprints/tasks/:taskId/return", ...gate, postReturnTask);
 router.post("/sprints/tasks/:taskId/complete", ...gate, postCompleteTask);

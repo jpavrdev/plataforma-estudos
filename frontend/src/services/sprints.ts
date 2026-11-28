@@ -42,12 +42,26 @@ export type SprintTaskDetail = {
   description: string;
   points: number;
   tag: string;
+  language: string;
   criteria: string[];
-  tests: { name: string; ms: number }[];
+  tests: { name: string }[];
   starterCode: string;
   code: string;
   status: SprintTaskView['status'];
   sprint: { id: string; number: number; product: string; endsAt: string; totalTasks: number };
+};
+
+export type SprintRunResult = {
+  compileError: string | null;
+  cases: {
+    name: string;
+    expected: string;
+    got: string;
+    stderr: string;
+    passed: boolean;
+  }[];
+  timeMs: number;
+  allPassed: boolean;
 };
 
 export async function fetchCurrentSprint(): Promise<SprintData> {
@@ -62,6 +76,11 @@ export async function fetchSprintTask(taskId: string): Promise<SprintTaskDetail>
 
 export async function saveSprintCode(taskId: string, code: string): Promise<void> {
   await api.post(`/sprints/tasks/${taskId}/code`, { code });
+}
+
+export async function runSprintTask(taskId: string, code: string): Promise<SprintRunResult> {
+  const { data } = await api.post<SprintRunResult>(`/sprints/tasks/${taskId}/run`, { code });
+  return data;
 }
 
 export async function claimSprintTask(taskId: string): Promise<void> {

@@ -1,150 +1,218 @@
-// Seed of the sprint game's first sprint: "API de cadastro" (Rust, v2 flavor).
-// Idempotent: the sprint is matched by slug, tasks by (sprint, position).
+// Seed of the sprint game's first sprint: "API de cadastro" (Python, v1).
+// Tasks run for real on the runner: function mode, JSON args in, JSON return.
+// Idempotent: the sprint is matched by slug, tasks by (sprint, position) and
+// each task's tests are replaced on every run.
 //
 // Run in prod: docker compose -f docker-compose.prod.yml exec -T backend node scripts/seed-sprint-api-cadastro.ts
 import { db } from "../db.ts";
-import { sprints, sprintTasks } from "../schema.ts";
+import { sprints, sprintTaskTests, sprintTasks } from "../schema.ts";
 import { eq, and } from "drizzle-orm";
 
 const SLUG = "api-de-cadastro";
 const END_MS = (2 * 24 + 14) * 3_600_000 + 32 * 60_000;
 
-const TASKS = [
+type SeedTest = { name: string; input: string; expectedOutput: string };
+type SeedTask = {
+    position: number;
+    trackName: string;
+    title: string;
+    description: string;
+    points: number;
+    entryPoint: string;
+    starterCode: string;
+    criteria: string[];
+    tests: SeedTest[];
+};
+
+const TASKS: SeedTask[] = [
     {
         position: 1,
         trackName: "Cadastro",
         title: "Implementar endpoint de cadastro",
-        description: "Receber os dados, validar o que chega e devolver a resposta certa pra cada caso.",
+        description:
+            "Receber os dados, validar o que chega e devolver a resposta certa pra cada caso.",
         points: 5,
+        entryPoint: "cadastrar",
         criteria: [
-            "Corpo válido: cria o usuário e responde 201 com o id.",
-            "Campo faltando: responde 422 sem criar nada.",
-            "E-mail malformado: responde 422.",
-            "Senha curta demais: responde 422.",
-            "Nada é gravado quando a validação falha.",
+            "Dados válidos: responde 201 com o id 7.",
+            "Nome vazio: responde 422 com o erro \"nome\".",
+            "E-mail sem @ ou sem ponto depois do @: responde 422 com o erro \"email\".",
+            "Senha com menos de 8 caracteres: responde 422 com o erro \"senha\".",
+            "O erro sempre diz qual campo falhou.",
         ],
         tests: [
-            { name: "corpo_valido_cria_usuario", ms: 9 },
-            { name: "campo_faltando_devolve_422", ms: 7 },
-            { name: "email_malformado_devolve_422", ms: 11 },
-            { name: "senha_curta_devolve_422", ms: 6 },
-            { name: "validacao_falha_nao_grava", ms: 23 },
+            {
+                name: "dados_validos_cria_usuario",
+                input: '[{"nome": "Ana", "email": "ana@x.com", "senha": "segredo123"}]',
+                expectedOutput: '{"status": 201, "id": 7}',
+            },
+            {
+                name: "sem_nome_devolve_422",
+                input: '[{"nome": "", "email": "ana@x.com", "senha": "segredo123"}]',
+                expectedOutput: '{"status": 422, "erro": "nome"}',
+            },
+            {
+                name: "email_sem_arroba_devolve_422",
+                input: '[{"nome": "Ana", "email": "ana.x.com", "senha": "segredo123"}]',
+                expectedOutput: '{"status": 422, "erro": "email"}',
+            },
+            {
+                name: "senha_curta_devolve_422",
+                input: '[{"nome": "Ana", "email": "ana@x.com", "senha": "123"}]',
+                expectedOutput: '{"status": 422, "erro": "senha"}',
+            },
+            {
+                name: "erro_diz_qual_campo",
+                input: '[{"nome": "Ana", "email": "ana@x.com", "senha": ""}]',
+                expectedOutput: '{"status": 422, "erro": "senha"}',
+            },
         ],
-        starterCode: `// Você comeca do zero: o time precisa de um endpoint de cadastro.
-pub async fn cadastrar(
-    State(db): State<Db>,
-    Json(dados): Json<NovoUsuario>,
-) -> Result<(StatusCode, Json<Criado>), ApiErro> {
-    // TODO: validar os dados antes de gravar
-    let id = db.salvar(&dados).await?;
-
-    Ok((StatusCode::CREATED, Json(Criado { id })))
-}`,
+        starterCode: `def cadastrar(dados):
+    # dados chega como dict: nome, email e senha.
+    # Contrato do time: 201 com {"id": 7} quando tudo e valido;
+    # 422 com {"erro": "<campo>"} quando algo nao passa.
+    # TODO: validar nome, email e senha
+    return {"status": 201, "id": 7}`,
     },
     {
         position: 2,
         trackName: "Banco",
         title: "Guardar o usuário no banco",
-        description: "Salvar quem passou na validação e devolver o id criado.",
+        description: "Salvar quem passou na validação e devolver o registro criado com o id certo.",
         points: 3,
+        entryPoint: "cadastrar_no_banco",
         criteria: [
-            "Usuário válido é gravado uma única vez.",
-            "A resposta carrega o id que o banco gerou.",
-            "Id duplicado nunca é devolvido.",
-            "Erro do banco vira 500, não panic.",
-            "O que a task 1 validava segue passando.",
+            "Banco vazio: o primeiro registro recebe id 1.",
+            "Banco com 2 registros: o novo recebe id 3.",
+            "O registro criado preserva nome e e-mail de quem chegou.",
+            "Os ids são sempre sequenciais, sem pular.",
+            "O banco recebido não é alterado: a função devolve o novo registro.",
         ],
         tests: [
-            { name: "usuario_valido_gravado_uma_vez", ms: 8 },
-            { name: "resposta_carrega_id_do_banco", ms: 12 },
-            { name: "id_duplicado_nunca_devolvido", ms: 7 },
-            { name: "erro_do_banco_vira_500", ms: 15 },
-            { name: "task_1_segue_passando", ms: 21 },
+            {
+                name: "banco_vazio_comeca_em_1",
+                input: '[[], {"nome": "Ana", "email": "ana@x.com"}]',
+                expectedOutput: '{"id": 1, "nome": "Ana", "email": "ana@x.com"}',
+            },
+            {
+                name: "banco_com_dois_continua_em_3",
+                input: '[[{"id": 1}, {"id": 2}], {"nome": "Bia", "email": "bia@x.com"}]',
+                expectedOutput: '{"id": 3, "nome": "Bia", "email": "bia@x.com"}',
+            },
+            {
+                name: "preserva_nome_e_email",
+                input: '[[{"id": 1}], {"nome": "Caio", "email": "caio@x.com"}]',
+                expectedOutput: '{"id": 2, "nome": "Caio", "email": "caio@x.com"}',
+            },
+            {
+                name: "ids_sequenciais_sem_pular",
+                input: '[[{"id": 1}, {"id": 2}, {"id": 3}], {"nome": "Duda", "email": "duda@x.com"}]',
+                expectedOutput: '{"id": 4, "nome": "Duda", "email": "duda@x.com"}',
+            },
+            {
+                name: "cinco_registros_proximo_e_seis",
+                input: '[[1, 2, 3, 4, 5], {"nome": "Elis", "email": "elis@x.com"}]',
+                expectedOutput: '{"id": 6, "nome": "Elis", "email": "elis@x.com"}',
+            },
         ],
-        starterCode: `// Você continua do ponto em que a task 1 parou.
-pub async fn cadastrar(
-    State(db): State<Db>,
-    Json(dados): Json<NovoUsuario>,
-) -> Result<(StatusCode, Json<Criado>), ApiErro> {
-    dados.validar()?; // regras da task 1
-
-    let id = db.salvar(&dados).await?; // TODO: garantir id unico
-
-    Ok((StatusCode::CREATED, Json(Criado { id })))
-}`,
+        starterCode: `def cadastrar_no_banco(banco, dados):
+    # banco e a lista de registros ja gravados; dados e a pessoa nova.
+    # TODO: gerar o proximo id e devolver o registro criado
+    return {"id": 1, "nome": dados["nome"], "email": dados["email"]}`,
     },
     {
         position: 3,
         trackName: "E-mail",
         title: "Barrar e-mail repetido",
-        description: "Se o e-mail já existe, responder 409 em vez de criar de novo.",
+        description: "Se o e-mail já existe no banco, o cadastro não pode passar.",
         points: 3,
+        entryPoint: "email_ja_existe",
         criteria: [
-            "E-mail novo: cria o usuário e responde 201.",
-            "E-mail que já existe: responde 409 e não cria de novo.",
-            "Maiúsculas não enganam: ANA@x.com e ana@x.com são o mesmo e-mail.",
-            "Deu 409? Nada é gravado no banco.",
-            "O que as tasks 1 e 2 já faziam continua passando.",
+            "E-mail igual a um do banco: devolve True.",
+            "Maiúsculas não enganam: ANA@x.com é ana@x.com.",
+            "E-mail novo: devolve False.",
+            "Espaços nas pontas não enganam.",
+            "Banco vazio: devolve False.",
         ],
         tests: [
-            { name: "email_novo_cria_usuario", ms: 9 },
-            { name: "email_repetido_devolve_409", ms: 7 },
-            { name: "maiusculas_nao_enganam", ms: 11 },
-            { name: "conflito_nao_grava_nada", ms: 6 },
-            { name: "tasks_1_e_2_seguem_ok", ms: 23 },
+            {
+                name: "email_igual_devolve_true",
+                input: '[["ana@x.com"], "ana@x.com"]',
+                expectedOutput: "true",
+            },
+            {
+                name: "maiusculas_nao_enganam",
+                input: '[["ana@x.com"], "ANA@X.COM"]',
+                expectedOutput: "true",
+            },
+            {
+                name: "email_novo_devolve_false",
+                input: '[["ana@x.com"], "bia@x.com"]',
+                expectedOutput: "false",
+            },
+            {
+                name: "espacos_nas_pontas_nao_enganam",
+                input: '[["ana@x.com"], "  ana@x.com  "]',
+                expectedOutput: "true",
+            },
+            {
+                name: "banco_vazio_devolve_false",
+                input: '[[], "ana@x.com"]',
+                expectedOutput: "false",
+            },
         ],
-        starterCode: `// Você continua do ponto em que a task 2 parou.
-pub async fn cadastrar(
-    State(db): State<Db>,
-    Json(dados): Json<NovoUsuario>,
-) -> Result<(StatusCode, Json<Criado>), ApiErro> {
-    dados.validar()?; // regras da task 1
-
-    if db.existe_email(&dados.email).await? {
-        return Err(ApiErro::Conflito("e-mail já cadastrado"));
-    }
-
-    let id = db.salvar(&dados).await?; // banco da task 2
-    Ok((StatusCode::CREATED, Json(Criado { id })))
-}`,
+        starterCode: `def email_ja_existe(banco, email):
+    # banco e a lista de e-mails ja cadastrados.
+    # TODO: comparar ignorando maiusculas e espacos nas pontas
+    return email in banco`,
     },
     {
         position: 4,
         trackName: "Hash",
         title: "Proteger a senha com hash",
-        description: "Guardar a senha protegida com salt, nunca em texto puro.",
+        description: "Guardar a senha protegida: nunca em texto puro, sempre com salt.",
         points: 5,
+        entryPoint: "hash_senha",
         criteria: [
-            "A senha nunca é gravada em texto puro.",
-            "Cada usuário ganha um salt próprio.",
-            "Verificar a senha funciona com o hash gravado.",
-            "Duas contas com a mesma senha têm hashes diferentes.",
-            "O cadastro todo segue passando.",
+            "O algoritmo é o combinado com o time: djb2 sobre \"salt:senha\".",
+            "Começa em 5381; a cada caractere vira (h * 33 + código) % 1000003.",
+            "Mesma senha e salt produzem sempre o mesmo número.",
+            "Senha diferente muda o número.",
+            "Salt diferente muda o número.",
         ],
         tests: [
-            { name: "senha_nao_gravada_em_texto", ms: 10 },
-            { name: "salt_proprio_por_usuario", ms: 8 },
-            { name: "verificar_senha_funciona", ms: 14 },
-            { name: "mesma_senha_hashes_diferentes", ms: 9 },
-            { name: "cadastro_segue_passando", ms: 25 },
+            {
+                name: "exemplo_do_enunciado",
+                input: '["segredo123", "abc"]',
+                expectedOutput: "141879",
+            },
+            {
+                name: "mesma_entrada_mesmo_numero",
+                input: '["segredo123", "abc"]',
+                expectedOutput: "141879",
+            },
+            {
+                name: "senha_diferente_numero_diferente",
+                input: '["outra", "abc"]',
+                expectedOutput: "914694",
+            },
+            {
+                name: "salt_diferente_numero_diferente",
+                input: '["segredo123", "xyz"]',
+                expectedOutput: "702399",
+            },
+            {
+                name: "maiuscula_muda_o_numero",
+                input: '["Segredo123", "abc"]',
+                expectedOutput: "768521",
+            },
         ],
-        starterCode: `// Você continua do ponto em que a task 3 parou.
-pub async fn cadastrar(
-    State(db): State<Db>,
-    Json(dados): Json<NovoUsuario>,
-) -> Result<(StatusCode, Json<Criado>), ApiErro> {
-    dados.validar()?; // regras da task 1
-
-    let email = dados.email.trim().to_lowercase(); // correcao da task 3
-    if db.existe_email(&email).await? {
-        return Err(ApiErro::Conflito("e-mail já cadastrado"));
-    }
-
-    // TODO: hashear a senha com salt antes de gravar
-    let id = db.salvar(&dados).await?;
-
-    Ok((StatusCode::CREATED, Json(Criado { id })))
-}`,
+        starterCode: `def hash_senha(senha, salt):
+    # Contrato do time: djb2 sobre o texto "salt:senha".
+    # Comeca em 5381; a cada caractere, h = (h * 33 + codigo) % 1000003.
+    # Exemplo: hash_senha("segredo123", "abc") vale 141879.
+    # TODO: implementar o hash
+    return 0`,
     },
     {
         position: 5,
@@ -152,30 +220,52 @@ pub async fn cadastrar(
         title: "Endpoint de login",
         description: "Autenticar quem já tem conta e devolver a sessão.",
         points: 5,
+        entryPoint: "login",
         criteria: [
-            "Credenciais certas devolvem a sessão.",
-            "Senha errada responde 401 sem vazar qual campo errou.",
-            "Usuário inexistente responde igual a senha errada.",
-            "A senha é verificada pelo hash da task 4.",
-            "O cadastro segue passando.",
+            "Credenciais certas: 200 com uma sessão.",
+            "Senha errada: 401 com erro de credenciais.",
+            "Usuário inexistente: 401 igual ao de senha errada.",
+            "E-mail em maiúsculas entra normal.",
+            "A senha é conferida pelo hash com o salt \"padrao\".",
         ],
         tests: [
-            { name: "credenciais_certas_devolvem_sessao", ms: 11 },
-            { name: "senha_errada_devolve_401", ms: 8 },
-            { name: "usuario_inexistente_igual_senha_errada", ms: 7 },
-            { name: "verificacao_usa_hash_da_task_4", ms: 16 },
-            { name: "cadastro_segue_passando", ms: 24 },
+            {
+                name: "credenciais_certas_devolvem_sessao",
+                input: '[[{"email": "ana@x.com", "hash": 792505}], "ana@x.com", "segredo123"]',
+                expectedOutput: '{"status": 200, "sessao": "ok"}',
+            },
+            {
+                name: "senha_errada_devolve_401",
+                input: '[[{"email": "ana@x.com", "hash": 792505}], "ana@x.com", "errada"]',
+                expectedOutput: '{"status": 401, "erro": "credenciais"}',
+            },
+            {
+                name: "usuario_inexistente_devolve_401",
+                input: '[[{"email": "ana@x.com", "hash": 792505}], "bia@x.com", "segredo123"]',
+                expectedOutput: '{"status": 401, "erro": "credenciais"}',
+            },
+            {
+                name: "email_maiusculo_entra_normal",
+                input: '[[{"email": "ana@x.com", "hash": 792505}], "ANA@X.COM", "segredo123"]',
+                expectedOutput: '{"status": 200, "sessao": "ok"}',
+            },
+            {
+                name: "hash_errado_no_banco_devolve_401",
+                input: '[[{"email": "ana@x.com", "hash": 1}], "ana@x.com", "segredo123"]',
+                expectedOutput: '{"status": 401, "erro": "credenciais"}',
+            },
         ],
-        starterCode: `// Ultima task da sprint: quem cadastrou precisa conseguir entrar.
-pub async fn login(
-    State(db): State<Db>,
-    Json(credenciais): Json<Credenciais>,
-) -> Result<(StatusCode, Json<Sessao>), ApiErro> {
-    // TODO: buscar o usuario e verificar a senha pelo hash
-    let sessao = Sessao::nova(credenciais.email)?;
+        starterCode: `def hash_senha(senha, salt):
+    # Da task 4: djb2 sobre "salt:senha".
+    h = 5381
+    for c in salt + ":" + senha:
+        h = (h * 33 + ord(c)) % 1000003
+    return h
 
-    Ok((StatusCode::OK, Json(sessao)))
-}`,
+def login(banco, email, senha):
+    # banco traz registros {"email": ..., "hash": ...}; o hash usa o salt "padrao".
+    # TODO: achar o usuario (ignorando maiusculas) e conferir a senha pelo hash
+    return {"status": 200, "sessao": "ok"}`,
     },
 ];
 
@@ -212,20 +302,46 @@ async function seed() {
     }
 
     for (const task of TASKS) {
+        const { tests, ...taskFields } = task;
         const [row] = await db
             .select()
             .from(sprintTasks)
             .where(and(eq(sprintTasks.sprintId, sprintId), eq(sprintTasks.position, task.position)));
+        let taskId: string;
         if (!row) {
-            await db.insert(sprintTasks).values({ sprintId, tag: "RUST · V2", ...task });
+            const [created] = await db
+                .insert(sprintTasks)
+                .values({
+                    sprintId,
+                    tag: "PYTHON · V1",
+                    language: "python",
+                    kind: "function",
+                    ...taskFields,
+                })
+                .returning();
+            taskId = created.id;
         } else {
+            taskId = row.id;
             await db
                 .update(sprintTasks)
-                .set({ ...task, tag: "RUST · V2" })
-                .where(eq(sprintTasks.id, row.id));
+                .set({ ...taskFields, tag: "PYTHON · V1", language: "python", kind: "function" })
+                .where(eq(sprintTasks.id, taskId));
         }
+
+        // Tests are replaced wholesale: positions stay stable across reseeds.
+        await db.delete(sprintTaskTests).where(eq(sprintTaskTests.taskId, taskId));
+        await db.insert(sprintTaskTests).values(
+            tests.map((t, i) => ({
+                taskId,
+                position: i + 1,
+                name: t.name,
+                input: t.input,
+                expectedOutput: t.expectedOutput,
+                isPublic: true,
+            })),
+        );
     }
-    console.log(`Seed concluído: ${TASKS.length} tasks.`);
+    console.log(`Seed concluído: ${TASKS.length} tasks com testes reais.`);
 }
 
 seed()

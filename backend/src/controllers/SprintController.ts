@@ -6,6 +6,7 @@ import {
     claimTask,
     returnTask,
     completeTask,
+    runTask,
 } from "../services/sprint.service.ts";
 import { AppError } from "../errors/AppError.ts";
 
@@ -38,6 +39,16 @@ export const postSprintCode = async (req: Request, res: Response, next: NextFunc
         const code = typeof req.body?.code === "string" ? req.body.code : null;
         if (code === null || code.length > 20_000) throw new AppError(400, "sprint.invalidCode");
         res.json(await saveCode(req.userId!, taskId(req), code));
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const postRunTask = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const code = typeof req.body?.code === "string" ? req.body.code : null;
+        if (code === null || code.length > 20_000) throw new AppError(400, "sprint.invalidCode");
+        res.json(await runTask(req.userId!, taskId(req), code));
     } catch (err) {
         next(err);
     }

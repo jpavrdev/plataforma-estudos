@@ -1,26 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, ChevronRight, ClockExam, Play, X } from '../../components/Icons';
-import { fetchSprintTask, saveSprintCode, type SprintData, type SprintTaskDetail, type SprintTaskView } from '../../services/sprints';
+import {
+  fetchSprintTask,
+  runSprintTask,
+  saveSprintCode,
+  type SprintData,
+  type SprintRunResult,
+  type SprintTaskDetail,
+  type SprintTaskView,
+} from '../../services/sprints';
 import { useCountdown } from './useCountdown';
 
-// One test resolves every 560ms while running (T3), straight from the spec.
-const TEST_MS = 560;
+// The run reply animates one case at a time (T3/T4/T5), straight from the spec.
+const CASE_MS = 560;
 
 type TestState = 'idle' | 'run' | 'pass' | 'fail';
 
-// Placeholder grader: the runner will grade the submission for real. Until it
-// exists, the untouched starter fails the case-insensitive test (the bug the
-// task is about) and any edit to the code passes everything.
-function grade(starterUntouched: boolean, total: number): TestState[] {
-  return Array.from({ length: total }, (_, i) =>
-    starterUntouched && i === 2 ? 'fail' : 'pass',
-  );
-}
-
 // Screen 2 of the sprint game: the task. The spec the PO wrote on the left,
-// the editor in the middle (persisted to the engine), the tests on the right;
-// each criterion lights up together with the test that proves it.
+// the editor in the middle (persisted to the engine), the tests on the right
+// running for real on the runner; each criterion lights up with the case that
+// proves it.
 export function TaskScreen({
   taskId,
   deadline,
@@ -44,6 +44,7 @@ export function TaskScreen({
   const [score, setScore] = useState(0);
   const [code, setCode] = useState('');
   const [saved, setSaved] = useState(true);
+  const [lastRun, setLastRun] = useState<SprintRunResult | null>(null);
   const clock = useCountdown(deadline);
   const timers = useRef<number[]>([]);
 
@@ -76,39 +77,56 @@ export function TaskScreen({
   }, [code, saved, detail, taskId]);
 
   const total = detail?.tests.length ?? 0;
-  const allPassed = total > 0 && score === total && !running;
-  const failed = states.includes('fail') && !running;
+  const allPassed = !!lastRun?.allPassed && !running;
+  const failed = !!lastRun && !lastRun.allPassed && !running && !lastRun.compileError;
+  const compileError = lastRun?.compileError ?? null;
   const daviLine = allPassed
     ? t('projects.daviPass')
     : failed
       ? t('projects.daviFail')
       : t('projects.daviIdle');
+  const perCaseMs = lastRun ? Math.max(1, Math.round(lastRun.timeMs / Math.max(1, total))) : 0;
 
   function editCode(next: string) {
     setCode(next);
     setSaved(false);
   }
 
-  function runTests() {
+  async function runTests() {
     if (running || !detail) return;
     setRunning(true);
-    setStates(detail.tests.map(() => 'idle'));
     setScore(0);
+    setLastRun(null);
+    setStates(detail.tests.map(() => 'run'));
 
-    const results = grade(code === detail.starterCode, total);
-    results.forEach((result, i) => {
-      timers.current.push(
-        window.setTimeout(() => {
-          setStates((list) => list.map((s, j) => (j === i ? 'run' : s)));
-        }, i * TEST_MS),
-        window.setTimeout(() => {
-          setStates((list) => list.map((s, j) => (j === i ? result : s)));
-          if (result === 'pass') setScore((n) => n + 1);
-          if (i === total - 1) setRunning(false);
-        }, (i + 1) * TEST_MS),
-      );
-    });
+    try {
+      const result = await runSprintTask(taskId, code);
+      if (result.compileError || result.cases.length === 0) {
+        setLastRun(result);
+        setStates(detail.tests.map(() => 'idle'));
+        setRunning(false);
+        return;
+      }
+      setLastRun(result);
+      result.cases.forEach((testCase, i) => {
+        timers.current.push(
+          window.setTimeout(() => {
+            setStates((list) => list.map((s, j) => (j === i ? (testCase.passed ? 'pass' : 'fail') : s)));
+            if (testCase.passed) setScore((n) => n + 1);
+            if (i === result.cases.length - 1) setRunning(false);
+          }, (i + 1) * CASE_MS),
+        );
+      });
+    } catch (err) {
+      console.error('Failed to run the sprint task.', err);
+      setStates(detail.tests.map(() => 'idle'));
+      setRunning(false);
+    }
   }
+
+  const firstFail = lastRun?.cases.find((c) => !c.passed) ?? null;
+  // Best effort: a traceback line in the failing case's stderr flags the line.
+  const flagLine = firstFail ? Number(/line (\d+)/.exec(firstFail.stderr)?.[1] ?? 0) || null : null;
 
   if (!detail) {
     return (
@@ -213,19 +231,14 @@ export function TaskScreen({
         {/* Editor */}
         <section className="g-pane g-pane--editor g-enter" style={{ ['--d' as string]: '.1s' }} aria-label={t('projects.editorAria')}>
           <div className="g-tabs">
-            <button type="button" className="g-tab" aria-pressed="true">cadastro.rs</button>
+            <button type="button" className="g-tab" aria-pressed="true">cadastro.py</button>
             <span className="g-tabs__saved" data-state={saved ? 'saved' : 'editing'}>
               {saved ? t('projects.saved') : t('projects.editing')}
             </span>
           </div>
-          <CodeEditor
-            code={code}
-            onChange={editCode}
-            flagLine={failed ? detail.starterCode.split('\n').findIndex((l) => l.includes('existe_email')) + 1 : null}
-            ariaLabel={t('projects.editorAria')}
-          />
+          <CodeEditor code={code} onChange={editCode} flagLine={flagLine} ariaLabel={t('projects.editorAria')} />
           <div className="g-editor__status">
-            <span>Rust</span>
+            <span>Python</span>
             <span>{t('projects.editorHint')}</span>
           </div>
         </section>
@@ -254,15 +267,28 @@ export function TaskScreen({
                   <span className="g-mk__no"><X size={12} /></span>
                 </span>
                 <span className="g-trow__name">{test.name}</span>
-                <span className="g-trow__ms">{states[i] === 'pass' || states[i] === 'fail' ? `${test.ms} ms` : ''}</span>
+                <span className="g-trow__ms">
+                  {states[i] === 'pass' || states[i] === 'fail' ? `${perCaseMs} ms` : ''}
+                </span>
               </li>
             ))}
           </ol>
 
-          {failed && (
+          {compileError && (
             <div className="g-result g-result--fail" role="status">
-              <strong>{t('projects.failTitle')}</strong>
-              <span>{t('projects.failBody')}</span>
+              <strong>{t('projects.compileErrorLabel')}</strong>
+              <pre className="g-result__code">{compileError}</pre>
+            </div>
+          )}
+          {failed && firstFail && (
+            <div className="g-result g-result--fail" role="status">
+              <strong>
+                {t('projects.failExpectedGot', {
+                  expected: firstFail.expected.trim(),
+                  got: firstFail.got.trim() || t('projects.failEmpty'),
+                })}
+              </strong>
+              <span>{t('projects.failHint')}</span>
             </div>
           )}
           {allPassed && (
@@ -320,7 +346,7 @@ function CodeEditor({
         <code>
           {lines.map((line, i) => (
             <div className={`g-ln${flagLine === i + 1 ? ' g-ln--flag' : ''}`} key={i}>
-              {highlightRust(line)}
+              {highlightPython(line)}
             </div>
           ))}
         </code>
@@ -340,19 +366,19 @@ function CodeEditor({
   );
 }
 
-// Tiny Rust highlight: keywords, types, strings and comments. The real editor
-// (CodeMirror) arrives with the sprint engine; this is the game's stand-in.
-const RUST_TOKEN =
-  /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")|\b(pub|async|fn|let|if|return|mut|await|use|struct|Ok|Err)\b|\b([A-Z][A-Za-z0-9_]*)\b/g;
+// Tiny Python highlight: keywords, builtins, strings and comments. The real
+// editor (CodeMirror) can arrive later; this is the game's stand-in.
+const PY_TOKEN =
+  /(#[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(def|return|if|not|in|for|len|and|or|else|True|False|None)\b|\b(\d+)\b/g;
 
-function highlightRust(line: string): React.ReactNode {
+function highlightPython(line: string): React.ReactNode {
   const out: React.ReactNode[] = [];
   let last = 0;
   let match: RegExpExecArray | null;
-  RUST_TOKEN.lastIndex = 0;
-  while ((match = RUST_TOKEN.exec(line)) !== null) {
+  PY_TOKEN.lastIndex = 0;
+  while ((match = PY_TOKEN.exec(line)) !== null) {
     if (match.index > last) out.push(line.slice(last, match.index));
-    const cls = match[1] ? 'g-c' : match[2] ? 'g-s' : match[3] ? 'g-k' : 'g-t';
+    const cls = match[1] ? 'g-c' : match[2] ? 'g-s' : match[3] ? 'g-k' : 'g-n';
     out.push(
       <span className={cls} key={match.index}>
         {match[0]}
