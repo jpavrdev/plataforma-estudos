@@ -14,6 +14,7 @@ import { SprintBoard } from './SprintBoard';
 import { TaskScreen } from './TaskScreen';
 import { TaskDone } from './TaskDone';
 import { SprintEnd } from './SprintEnd';
+import { BitGuide } from './BitGuide';
 import {
   claimSprintTask,
   completeSprintTask,
@@ -223,6 +224,25 @@ function SprintCatalog({
   userInitials: string;
 }) {
   const { t } = useTranslation();
+  // First visits get Bit explaining the tab on a dark hero; the choice is
+  // kept per browser, like the access token.
+  const [introSeen, setIntroSeen] = useState(true);
+  useEffect(() => {
+    try {
+      setIntroSeen(localStorage.getItem('@App:projectsIntro') === '1');
+    } catch {
+      setIntroSeen(false);
+    }
+  }, []);
+
+  function dismissIntro() {
+    setIntroSeen(true);
+    try {
+      localStorage.setItem('@App:projectsIntro', '1');
+    } catch {
+      // Private windows: showing it again next time is harmless.
+    }
+  }
 
   if (!entries) {
     return (
@@ -260,58 +280,76 @@ function SprintCatalog({
         </ul>
       </div>
 
+      {!introSeen && (
+        <section className="g-intro g-panel-dark g-enter" style={{ ['--d' as string]: '.08s' }} aria-label={t('projects.introAria')}>
+          <BitGuide line={t('projects.bitWelcome')} cheer={false} mascotLabel={t('projects.bitAria')} enter={false} />
+          <button type="button" className="g-btn g-btn--primary g-intro__cta" onClick={dismissIntro}>
+            <span>{t('projects.introClose')}</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </section>
+      )}
+
       <section className="g-catalog" aria-label={t('projects.catalogAria')}>
-        {entries.map((entry, i) => (
-          <article className="g-catalog__card g-tile g-enter" style={{ ['--d' as string]: `${0.08 + i * 0.08}s` }} key={entry.id}>
-            <div className="g-catalog__top">
-              <span className={`g-catalog__area g-catalog__area--${entry.area}`}>
-                {t(`projects.area_${entry.area}`)}
-              </span>
-              <span className="g-tag">{entry.language === 'python' ? 'PYTHON' : entry.language.toUpperCase()}</span>
-            </div>
-            <h2 className="g-catalog__title">{entry.product}</h2>
-            <p className="g-catalog__summary">{entry.summary}</p>
-            {entry.recommendedTrail && (
-              <a
-                className="g-catalog__trail"
-                href={`/trilhas/${entry.recommendedTrail.id}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <span className="g-label">{t('projects.recommendedLabel')}</span>
-                <span className="g-catalog__trail-name">{entry.recommendedTrail.name}</span>
-              </a>
-            )}
-            <div className="g-catalog__foot">
-              <span className="g-catalog__progress">
-                {entry.over ? (
-                  <>
-                    <Check size={14} aria-hidden="true" />
-                    <span>{t('projects.catalogDone')}</span>
-                  </>
-                ) : (
-                  <span>
-                    {t('projects.catalogProgress', { done: entry.delivered, total: entry.totalTasks })}
-                  </span>
-                )}
-              </span>
-              <button
-                type="button"
-                className="g-btn g-btn--primary g-catalog__cta"
-                onClick={() => onChoose(entry.id)}
-              >
-                <span>
-                  {entry.over
-                    ? t('projects.catalogReview')
-                    : entry.delivered > 0
-                      ? t('projects.catalogContinue')
-                      : t('projects.catalogStart')}
+        {entries.map((entry, i) => {
+          const pct = Math.round((entry.delivered / Math.max(1, entry.totalTasks)) * 100);
+          return (
+            <article className="g-catalog__card g-tile g-enter" style={{ ['--d' as string]: `${0.08 + i * 0.08}s` }} key={entry.id}>
+              <div className={`g-catalog__head g-catalog__head--${entry.area}`}>
+                <span className="g-catalog__head-area">{t(`projects.area_${entry.area}`)}</span>
+                <span className="g-catalog__head-meta">
+                  {entry.language === 'python' ? 'PYTHON' : entry.language.toUpperCase()} · {t('projects.catalogTasks', { total: entry.totalTasks })}
                 </span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </article>
-        ))}
+              </div>
+              <div className="g-catalog__body">
+                <h2 className="g-catalog__title">{entry.product}</h2>
+                <p className="g-catalog__summary">{entry.summary}</p>
+                {entry.recommendedTrail && (
+                  <a
+                    className="g-catalog__trail"
+                    href={`/trilhas/${entry.recommendedTrail.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <span className="g-label">{t('projects.recommendedLabel')}</span>
+                    <span className="g-catalog__trail-name">{entry.recommendedTrail.name}</span>
+                  </a>
+                )}
+                <div className="g-catalog__meter" aria-hidden="true">
+                  <div className={`g-catalog__meter-fill${entry.over ? ' is-done' : ''}`} style={{ width: `${pct}%` }} />
+                </div>
+                <div className="g-catalog__foot">
+                  <span className="g-catalog__progress">
+                    {entry.over ? (
+                      <>
+                        <Check size={14} aria-hidden="true" />
+                        <span>{t('projects.catalogDone')}</span>
+                      </>
+                    ) : (
+                      <span>
+                        {t('projects.catalogProgress', { done: entry.delivered, total: entry.totalTasks })}
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="g-btn g-btn--primary g-catalog__cta"
+                    onClick={() => onChoose(entry.id)}
+                  >
+                    <span>
+                      {entry.over
+                        ? t('projects.catalogReview')
+                        : entry.delivered > 0
+                          ? t('projects.catalogContinue')
+                          : t('projects.catalogStart')}
+                    </span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </section>
     </div>
   );

@@ -897,7 +897,12 @@ export const en: typeof ptBR = {
     area_data: 'DATA ENGINEER',
     area_ml: 'ML ENGINEER',
     catalogProgress: '{{done}} of {{total}} tasks',
+    catalogTasks: '{{total}} tasks',
     catalogDone: 'sprint done',
+    introAria: 'Projects introduction',
+    bitWelcome:
+      'Welcome to the team! Here you pick a project, take the sprint tasks and write real code in the editor. Tests actually run and every delivered task becomes XP. Start with the Python warm-up or pick a project below.',
+    introClose: "Let's go",
     catalogStart: 'Join the sprint',
     catalogContinue: 'Continue',
     catalogReview: 'Review the sprint',

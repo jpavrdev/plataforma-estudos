@@ -98,15 +98,61 @@
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 16px;
 }
+/* First-visit hero: Bit explains the tab on a dark panel */
+.g-intro { padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }
+.g-intro__cta { align-self: flex-end; }
+.g-intro .g-bit__body { max-width: 720px; }
+
+/* The game's light tile: cards, stats and side panels sit on it */
+.g-tile {
+  background: var(--g-card);
+  border: 1.5px solid var(--g-line);
+  border-radius: 18px;
+  box-shadow: 0 3px 0 var(--g-line);
+}
+
 .g-catalog__card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
   transition: transform 0.18s ease;
+  padding: 0;
+  overflow: hidden;
 }
 .g-catalog__card:hover { transform: translateY(-3px); }
-.g-catalog__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Dark per-area head: the project's identity strip */
+.g-catalog__head {
+  --g-area: var(--g-violet-2);
+  padding: 12px 18px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--g-dark);
+  border-top: 3px solid var(--g-area);
+}
+.g-catalog__head--backend { --g-area: var(--g-violet-2); }
+.g-catalog__head--data { --g-area: var(--g-mint); }
+.g-catalog__head--ml { --g-area: var(--g-peach); }
+.g-catalog__head-area {
+  font-family: var(--font-code);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--g-area);
+}
+.g-catalog__head-meta {
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--g-on-dark-muted);
+}
+.g-catalog__body { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; flex: 1; }
+.g-catalog__meter { height: 6px; border-radius: 3px; background: var(--g-chip); overflow: hidden; }
+.g-catalog__meter-fill { height: 100%; border-radius: 3px; background: var(--g-violet-2); transition: width 0.4s var(--g-ease-fill); }
+.g-catalog__meter-fill.is-done { background: var(--g-ok); }
 /* Recommended trail: the class material behind the project */
 .g-catalog__trail {
   display: flex;
@@ -121,20 +167,6 @@
 }
 .g-catalog__trail:hover { border-color: var(--g-purple); }
 .g-catalog__trail-name { font-size: 14px; font-weight: 600; color: var(--g-purple-text); }
-.g-catalog__area {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-family: var(--font-code);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: var(--g-chip);
-  color: var(--g-body);
-}
-.g-catalog__area--backend { background: var(--g-lilac); color: var(--g-purple-text); }
-.g-catalog__area--data { background: var(--g-ok-tint); color: var(--g-ok-text); border: 1.5px solid var(--g-ok-line); }
-.g-catalog__area--ml { background: #fbe8da; color: var(--g-bad-text); border: 1.5px solid var(--g-bad-line); }
 .g-catalog__title { margin: 0; font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
 .g-catalog__summary { margin: 0; color: var(--g-body); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
 .g-catalog__foot {

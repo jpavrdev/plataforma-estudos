@@ -898,7 +898,12 @@ export const ptBR = {
     area_data: 'DATA ENGINEER',
     area_ml: 'ML ENGINEER',
     catalogProgress: '{{done}} de {{total}} tasks',
+    catalogTasks: '{{total}} tasks',
     catalogDone: 'sprint concluída',
+    introAria: 'Apresentação dos projetos',
+    bitWelcome:
+      'Boas-vindas ao time! Aqui você escolhe um projeto, pega as tasks da sprint e escreve código de verdade no editor. Os testes rodam de verdade e cada task entregue vira XP. Começa pela rampa de Python ou escolhe um projeto aí embaixo.',
+    introClose: 'Bora começar',
     catalogStart: 'Entrar na sprint',
     catalogContinue: 'Continuar',
     catalogReview: 'Rever a sprint',
