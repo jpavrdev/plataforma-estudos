@@ -8,5 +8,6 @@ cd "$(dirname "$0")"
 docker build -t desafio-js images/js
 docker build -t desafio-python images/python
 docker build -t desafio-java images/java
+docker build -t desafio-go images/go
 
-echo "==> Imagens prontas: desafio-js, desafio-python, desafio-java"
+echo "==> Imagens prontas: desafio-js, desafio-python, desafio-java, desafio-go"

@@ -1,0 +1,1 @@
+ALTER TABLE "sprints" ADD COLUMN "recommended_trail" varchar(255);

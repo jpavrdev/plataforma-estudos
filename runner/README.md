@@ -26,6 +26,14 @@ bash runner/build-images.sh   # constrói desafio-js e desafio-python no daemon
 docker compose up -d runner
 ```
 
+## Go
+
+A imagem `desafio-go` compila o programa uma vez (`go build`) e roda o binário por caso. No
+modo function, um driver chama a função pelo nome com reflexão, convertendo cada argumento
+pro tipo declarado do parâmetro; o prelude importa os pacotes básicos (fmt, strings, strconv,
+math, sort, errors, unicode, encoding/json) e os marca como usados, então o código do aluno
+não escreve imports.
+
 ## C#
 
 Fora por enquanto. Para adicionar: criar `images/csharp` (harness que compila uma vez e

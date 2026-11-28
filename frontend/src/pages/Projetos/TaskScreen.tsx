@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, ChevronRight, ClockExam, Play, X } from '../../components/Icons';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ClockExam, Play, X } from '../../components/Icons';
 import {
   fetchSprintTask,
   runSprintTask,
   saveSprintCode,
+  type GuideBlock,
   type SprintData,
   type SprintRunResult,
   type SprintTaskDetail,
   type SprintTaskView,
 } from '../../services/sprints';
+import { BitGuide } from './BitGuide';
 import { useCountdown } from './useCountdown';
 
 // The run reply animates one case at a time (T3/T4/T5), straight from the spec.
@@ -34,7 +36,7 @@ export function TaskScreen({
   taskMeta: SprintData['sprint'] | null;
   previousTasks: SprintTaskView[];
   onBack: () => void;
-  onDeliver: () => void;
+  onDeliver: (testsTotal: number) => void;
 }) {
   const { t } = useTranslation();
   const mainRef = useRef<HTMLElement>(null);
@@ -45,11 +47,13 @@ export function TaskScreen({
   const [code, setCode] = useState('');
   const [saved, setSaved] = useState(true);
   const [lastRun, setLastRun] = useState<SprintRunResult | null>(null);
+  const [hintsShown, setHintsShown] = useState<string[]>([]);
   const clock = useCountdown(deadline);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
     mainRef.current?.focus();
+    setHintsShown([]);
     let active = true;
     fetchSprintTask(taskId)
       .then((loaded) => {
@@ -81,15 +85,20 @@ export function TaskScreen({
   const failed = !!lastRun && !lastRun.allPassed && !running && !lastRun.compileError;
   const compileError = lastRun?.compileError ?? null;
   const daviLine = allPassed
-    ? t('projects.daviPass')
+    ? t('projects.daviPass', { total })
     : failed
       ? t('projects.daviFail')
-      : t('projects.daviIdle');
+      : t('projects.daviIdle', { total });
   const perCaseMs = lastRun ? Math.max(1, Math.round(lastRun.timeMs / Math.max(1, total))) : 0;
 
   function editCode(next: string) {
     setCode(next);
     setSaved(false);
+  }
+
+  function showNextHint() {
+    if (!detail) return;
+    setHintsShown((shown) => detail.hints.slice(0, shown.length + 1));
   }
 
   async function runTests() {
@@ -172,7 +181,7 @@ export function TaskScreen({
             <span>{running ? t('projects.running') : t('projects.runTests')}</span>
           </button>
           {allPassed ? (
-            <button type="button" className="g-btn g-btn--primary g-deliver-in" onClick={onDeliver}>
+            <button type="button" className="g-btn g-btn--primary g-deliver-in" onClick={() => onDeliver(total)}>
               <span>{t('projects.deliver')}</span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
@@ -190,19 +199,44 @@ export function TaskScreen({
       </div>
 
       <div className="g-task">
-        {/* Specification */}
+        {/* Specification. Bit delivers the PO's actual ask for this task. */}
         <section className="g-pane g-pane--spec g-tile g-enter" aria-labelledby="g-spec-h">
-          <div className="g-msg">
-            <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
-            <div className="g-msg__body">
-              <span className="g-who">LIA · {t('projects.rolePo')}</span>
-              <p className="g-bubble">{t('projects.poTaskAsk')}</p>
-            </div>
-          </div>
+          <BitGuide
+            line={t('projects.bitTaskAsk', { ask: detail.description })}
+            cheer={allPassed}
+            mascotLabel={t('projects.bitAria')}
+            mascotSize={64}
+            enter={false}
+          />
           <div className="g-pane__head">
             <span className="g-label">{t('projects.specLabel')}</span>
             <h2 id="g-spec-h">{t('projects.specTitle')}</h2>
           </div>
+
+          {/* Teaching layer: the concept, an example, and where to start.
+              A task must not demand knowledge it did not teach. */}
+          {detail.guide.length > 0 && (
+            <details className="g-guide" open>
+              <summary>
+                <span className="g-label">{t('projects.guideLabel')}</span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </summary>
+              <div className="g-guide__body">
+                {detail.guide.map((block, i) =>
+                  block.type === 'code' ? (
+                    <pre className="g-guide__code" key={i}>{block.value}</pre>
+                  ) : block.type === 'check' ? (
+                    <GuideCheck block={block} key={i} />
+                  ) : block.type === 'lesson' ? (
+                    <GuideLesson block={block} key={i} />
+                  ) : (
+                    <p className="g-guide__text" key={i}>{block.value}</p>
+                  ),
+                )}
+              </div>
+            </details>
+          )}
+
           <ol className="g-crits">
             {detail.criteria.map((crit, i) => (
               <li className="g-crit" data-state={states[i] ?? 'idle'} key={crit}>
@@ -226,19 +260,36 @@ export function TaskScreen({
               ))}
             </div>
           </div>
+
+          {/* Progressive hints: revealed one at a time, only when asked. */}
+          {detail.hints.length > 0 && (
+            <div className="g-hints">
+              <span className="g-label">{t('projects.hintsLabel')}</span>
+              {hintsShown.map((hint, i) => (
+                <p className="g-hints__item g-bubble" key={i}>{hint}</p>
+              ))}
+              {hintsShown.length < detail.hints.length && (
+                <button type="button" className="g-btn g-btn--quiet g-hints__more" onClick={showNextHint}>
+                  {t('projects.hintAsk', { left: detail.hints.length - hintsShown.length })}
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Editor */}
         <section className="g-pane g-pane--editor g-enter" style={{ ['--d' as string]: '.1s' }} aria-label={t('projects.editorAria')}>
           <div className="g-tabs">
-            <button type="button" className="g-tab" aria-pressed="true">cadastro.py</button>
+            <button type="button" className="g-tab" aria-pressed="true">
+              {detail.trackName.toLowerCase().replace(/[^a-z0-9]/g, '')}.{detail.language === 'python' ? 'py' : detail.language}
+            </button>
             <span className="g-tabs__saved" data-state={saved ? 'saved' : 'editing'}>
               {saved ? t('projects.saved') : t('projects.editing')}
             </span>
           </div>
           <CodeEditor code={code} onChange={editCode} flagLine={flagLine} ariaLabel={t('projects.editorAria')} />
           <div className="g-editor__status">
-            <span>Python</span>
+            <span>{detail.language === 'python' ? 'Python' : detail.language.charAt(0).toUpperCase() + detail.language.slice(1)}</span>
             <span>{t('projects.editorHint')}</span>
           </div>
         </section>
@@ -308,6 +359,75 @@ export function TaskScreen({
         </section>
       </div>
     </main>
+  );
+}
+
+// Pointer to where the concept was taught: the guide says which trail and
+// lesson covers it, the API resolves real ids, and the block deep-links the
+// class in a new tab so the live code stays untouched.
+function GuideLesson({ block }: { block: Extract<GuideBlock, { type: 'lesson' }> }) {
+  const { t } = useTranslation();
+  const href =
+    block.trailId && block.lessonId ? `/trilhas/${block.trailId}/aula/${block.lessonId}` : null;
+  const title = block.lessonTitle || t('projects.lessonFallback');
+  return (
+    <div className="g-lesson">
+      <span className="g-label">{t('projects.seenInLabel')}</span>
+      {href ? (
+        <a className="g-lesson__link" href={href} target="_blank" rel="noreferrer">
+          <span className="g-lesson__where">
+            {block.trailName} · {title}
+          </span>
+          <span className="g-lesson__note">{block.note}</span>
+        </a>
+      ) : (
+        <div className="g-lesson__link g-lesson__link--plain">
+          <span className="g-lesson__where">
+            {block.trailName} · {title}
+          </span>
+          <span className="g-lesson__note">{block.note}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Checkpoint question inside the guide: qualitative, answered before coding.
+// Wrong picks stay flagged and the student keeps trying; the right pick
+// reveals the explanation. Nothing here gates the task or pays XP: it exists
+// so passing the tests is not the same as copying the hint.
+function GuideCheck({ block }: { block: Extract<GuideBlock, { type: 'check' }> }) {
+  const { t } = useTranslation();
+  const [wrongs, setWrongs] = useState<number[]>([]);
+  const [right, setRight] = useState(false);
+
+  function pick(i: number) {
+    if (right || wrongs.includes(i)) return;
+    if (i === block.answer) setRight(true);
+    else setWrongs((list) => [...list, i]);
+  }
+
+  return (
+    <div className="g-check" aria-label={t('projects.checkAria')}>
+      <span className="g-label">{t('projects.checkLabel')}</span>
+      <p className="g-check__ask">{block.ask}</p>
+      <div className="g-check__opts">
+        {block.options.map((opt, i) => (
+          <button
+            type="button"
+            className="g-check__opt"
+            data-state={right && i === block.answer ? 'right' : wrongs.includes(i) ? 'wrong' : 'idle'}
+            onClick={() => pick(i)}
+            key={i}
+          >
+            <span>{opt}</span>
+          </button>
+        ))}
+      </div>
+      {right && (
+        <p className="g-check__why g-bubble g-pop" role="status">{block.why}</p>
+      )}
+    </div>
   );
 }
 
