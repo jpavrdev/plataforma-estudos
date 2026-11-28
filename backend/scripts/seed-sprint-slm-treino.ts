@@ -304,6 +304,69 @@ def gerar_treinado(pesos, inicio, n, seed, temperatura):
     # TODO: implementar a geracao
     return list(inicio)`,
     },
+    {
+        position: 10,
+        trackName: "Dois tokens",
+        title: "A SLM lembra de dois tokens",
+        guide: [{"type": "text", "value": "A contagem de trigramas da task 8 vira geração: o contexto agora são os DOIS últimos tokens, e as opções moram um andar abaixo, em pesos[c1][c2]. O resto é o gerador da task anterior: softmax com temperatura, sorteio ponderado com random.Random(seed) e .choices na ordem do dict, e o sorteado entra na saída empurrando a janela de contexto."}, {"type": "lesson", "trail": "Fundamentos de LLMs", "module": 4, "lesson": 1, "note": "Dois tokens de contexto é uma janela de contexto minúscula; a aula mostra o papel da janela nos modelos reais."}, {"type": "code", "value": "c1, c2 = saida[-2], saida[-1]\nopcoes = pesos.get(c1, {}).get(c2, {})"}],
+        hints: ["O contexto desliza: a cada passo, os dois últimos tokens da saída são a nova chave.", "Sem opções para o par de contexto, pare: beco sem saída, igual à task anterior."],
+        description: "Gerar olhando dois tokens de contexto: a memória que o trigrama dá ao modelo.",
+        points: 5,
+        entryPoint: "gerar_trigrama",
+        criteria: [
+            "Começa pelos tokens de início e gera mais n sorteios.",
+            "O contexto de cada passo são os dois últimos tokens da saída.",
+            "As opções vêm do segundo andar: pesos do primeiro token, do segundo, do próximo.",
+            "O sorteio usa random.Random(seed) e .choices com pesos, na ordem do dict.",
+            "Par de contexto sem continuação para a geração.",
+        ],
+        tests: [
+            { name: "dois_tokens_de_contexto_seed_8", input: '[{"a": {"b": {"c": 2.0, "a": 1.0}, "c": {"b": 1.0, "c": 2.0}}, "b": {"c": {"a": 1.0, "b": 1.0}, "a": {"b": 2.0, "c": 1.0}}, "c": {"a": {"b": 2.0, "c": 1.0}, "b": {"a": 1.0, "b": 2.0}}}, ["a", "b"], 4, 8, 1.0]', expectedOutput: '["a", "b", "c", "b", "a", "b"]' },
+            { name: "quente_aventura_outro_caminho", input: '[{"a": {"b": {"c": 2.0, "a": 1.0}, "c": {"b": 1.0, "c": 2.0}}, "b": {"c": {"a": 1.0, "b": 1.0}, "a": {"b": 2.0, "c": 1.0}}, "c": {"a": {"b": 2.0, "c": 1.0}, "b": {"a": 1.0, "b": 2.0}}}, ["a", "b"], 4, 8, 2.0]', expectedOutput: '["a", "b", "c", "b", "a", "c"]' },
+            { name: "frio_crava_no_forte", input: '[{"a": {"b": {"c": 2.0, "a": 1.0}, "c": {"b": 1.0, "c": 2.0}}, "b": {"c": {"a": 1.0, "b": 1.0}, "a": {"b": 2.0, "c": 1.0}}, "c": {"a": {"b": 2.0, "c": 1.0}, "b": {"a": 1.0, "b": 2.0}}}, ["a", "b"], 4, 8, 0.5]', expectedOutput: '["a", "b", "c", "b", "b"]' },
+            { name: "contexto_nunca_visto_para", input: '[{"a": {"b": {"c": 1.0}}}, ["x", "y"], 5, 1, 1.0]', expectedOutput: '["x", "y"]' },
+            { name: "mesma_seed_mesmo_caminho", input: '[{"a": {"b": {"c": 2.0, "a": 1.0}, "c": {"b": 1.0, "c": 2.0}}, "b": {"c": {"a": 1.0, "b": 1.0}, "a": {"b": 2.0, "c": 1.0}}, "c": {"a": {"b": 2.0, "c": 1.0}, "b": {"a": 1.0, "b": 2.0}}}, ["a", "b"], 4, 8, 1.0]', expectedOutput: '["a", "b", "c", "b", "a", "b"]' },
+        ],
+        starterCode: `import math
+import random
+
+def gerar_trigrama(pesos, inicio, n, seed, temperatura):
+    # Igual ao gerador da task anterior, mas o contexto sao os DOIS ultimos
+    # tokens: as opcoes moram em pesos[c1][c2]. Sem opcoes, pare.
+    # TODO: implementar a geracao com dois tokens de contexto
+    return list(inicio)`,
+    },
+    {
+        position: 11,
+        trackName: "Avaliação",
+        title: "O modelo se avalia",
+        guide: [{"type": "text", "value": "O experimento de fechamento: aplicar a perplexidade da task 7 ao próprio modelo treinado. Percorra o texto gerado da segunda posição em diante; em cada passo, o token anterior é o contexto, o softmax com temperatura transforma os pesos dele em probabilidades, e a perda é o menos log da probabilidade do token que veio de fato. A média das perdas passada pelo exp é a perplexidade do modelo sobre aquele texto."}, {"type": "lesson", "trail": "Fundamentos de LLMs", "module": 1, "lesson": 4, "note": "A perda média que você calcula é a loss de treino que essa aula mostra sendo minimizada nos LLMs reais."}, {"type": "code", "value": "# pesos {\"a\": {\"a\": 0.0, \"b\": 2.0}}: P(b|a) = 0.88\n# texto [\"a\", \"b\"]: perda -ln(0.88) = 0.127"}, {"type": "check", "ask": "Seu modelo termina com perplexidade 1,2 sobre um texto. O que isso diz sobre ele?", "options": ["Ele erra 1,2 tokens por frase", "Ele fica quase sem dúvida sobre o próximo token", "Ele tem um vocabulário de 1,2 tokens"], "answer": 1, "why": "Perplexidade perto de 1 é quase onisciente: entre 1 e 2 portas, muito perto de uma só. É o sinal de um modelo confiante e certo."}],
+        hints: ["Percorra da segunda posição em diante: a anterior é o contexto e a atual é o alvo.", "Texto de um token não tem pares pra medir: devolva 1.0, nada aconteceu ainda."],
+        description: "O fechamento: a perplexidade da task 7 aplicada ao próprio modelo, sobre um texto.",
+        points: 5,
+        entryPoint: "perplexidade_do_modelo",
+        criteria: [
+            "Cada posição a partir da segunda olha o token anterior como contexto.",
+            "As probabilidades vêm do softmax com temperatura dos pesos do contexto.",
+            "A perda de cada posição é o menos log da probabilidade do token observado.",
+            "O resultado é o exp da perda média, arredondado a 4 casas.",
+            "Texto de um token devolve 1.0.",
+        ],
+        tests: [
+            { name: "certeza_e_duvida_fecham_bonito", input: '[{"a": {"a": 0.0, "b": 2.0}, "b": {"a": 0.5}}, ["a", "b", "a"], 1.0]', expectedOutput: "1.0655" },
+            { name: "temperatura_dois_amortece", input: '[{"a": {"a": 0.0, "b": 2.0}, "b": {"a": 0.5}}, ["a", "b", "a"], 2.0]', expectedOutput: "1.1696" },
+            { name: "modelo_certeza_quase_onisciente", input: '[{"x": {"x": 5.0, "y": 0.0}}, ["x", "x"], 1.0]', expectedOutput: "1.0067" },
+            { name: "modelo_sempre_errado_fica_caro", input: '[{"x": {"x": 5.0, "y": 0.0}, "y": {"x": 0.0, "y": 5.0}}, ["x", "y", "x"], 1.0]', expectedOutput: "149.4132" },
+            { name: "saida_de_um_token_nao_tem_o_que_medir", input: '[{"a": {"a": 0.0, "b": 2.0}, "b": {"a": 0.5}}, ["a"], 1.0]', expectedOutput: "1.0" },
+        ],
+        starterCode: `import math
+
+def perplexidade_do_modelo(pesos, saida, temperatura):
+    # Da segunda posicao em diante: o token anterior e o contexto, o atual e
+    # o alvo. Perda -ln(P), media, exp, round 4.
+    # TODO: avaliar o modelo sobre o texto
+    return 1.0`,
+    },
 ];
 
 async function seed() {
@@ -313,7 +376,7 @@ async function seed() {
     if (!existing) {
         const [created] = await db
             .insert(sprints)
-            .values({ slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", recommendedTrail: "Machine Learning", endsAt, position: 4, published: true })
+            .values({ slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", recommendedTrail: "Machine Learning", endsAt, position: 5, published: true })
             .returning();
         sprintId = created.id;
         console.log(`Sprint criada: ${created.product}`);

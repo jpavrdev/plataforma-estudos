@@ -252,7 +252,7 @@ async function seed() {
     if (!existing) {
         const [created] = await db
             .insert(sprints)
-            .values({ slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", recommendedTrail: "Fundamentos de LLMs", endsAt, position: 3, published: true })
+            .values({ slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", recommendedTrail: "Fundamentos de LLMs", endsAt, position: 4, published: true })
             .returning();
         sprintId = created.id;
         console.log(`Sprint criada: ${created.product}`);
