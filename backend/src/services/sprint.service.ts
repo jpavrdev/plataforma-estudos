@@ -194,6 +194,8 @@ export async function taskDetail(userId: string, taskId: string) {
         tag: task.tag,
         language: task.language,
         criteria: task.criteria,
+        guide: task.guide,
+        hints: task.hints,
         tests: tests.map((t) => ({ name: t.name })),
         starterCode: task.starterCode,
         // The student's live file, or the starter on first open.

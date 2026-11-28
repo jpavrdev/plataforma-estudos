@@ -541,6 +541,53 @@
 .g-nudge { animation: nudge 1.2s ease-in-out infinite; } /* Q6 */
 .g-nudge-back { animation: nudgeBack 1.4s ease-in-out infinite; } /* Q7 */
 
+/* ---------- task guide and hints ---------- */
+
+.g-guide {
+  border: 1.5px solid var(--g-line-soft);
+  border-radius: 12px;
+  background: var(--g-well);
+}
+.g-guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.g-guide summary::-webkit-details-marker { display: none; }
+.g-guide[open] summary { border-bottom: 1.5px dashed var(--g-line-soft); }
+.g-guide summary svg { color: var(--g-muted); transition: transform 0.15s ease; }
+.g-guide[open] summary svg { transform: rotate(180deg); }
+.g-guide__body { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.g-guide__text { margin: 0; font-size: 14px; line-height: 1.55; color: var(--g-body); }
+.g-guide__code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--g-dark);
+  color: #ede6f5;
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.g-hints {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--g-line-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.g-hints__item { font-size: 13.5px; }
+.g-hints__more { height: 36px; padding: 0 14px; font-size: 13.5px; }
+
 /* ---------- screen 2 · task screen ---------- */
 
 .g-sr-only {

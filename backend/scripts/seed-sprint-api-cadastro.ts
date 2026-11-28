@@ -21,6 +21,8 @@ type SeedTask = {
     entryPoint: string;
     starterCode: string;
     criteria: string[];
+    guide: { type: "text" | "code"; value: string }[];
+    hints: string[];
     tests: SeedTest[];
 };
 
@@ -29,6 +31,8 @@ const TASKS: SeedTask[] = [
         position: 1,
         trackName: "Cadastro",
         title: "Implementar endpoint de cadastro",
+        guide: [{"type": "text", "value": "Antes de gravar qualquer coisa, um endpoint confere o que chegou: é a validação de entrada. Em Python, dados é um dicionário, e dá pra ler um campo sem risco com dados.get(\"nome\"), que devolve None quando o campo não existe."}, {"type": "code", "value": "def exemplo(dados):\n    if not dados.get(\"nome\"):\n        return {\"erro\": \"nome\"}\n    return {\"ok\": True}"}, {"type": "text", "value": "O contrato pede três retornos: 201 com o id quando tudo passa e 422 com o nome do campo que falhou. Valide na ordem: nome, e-mail, senha."}],
+        hints: ["E-mail válido tem @ e um ponto depois dele. Dá pra conferir com \"@\" in email e procurando o ponto só na parte depois do arroba (email.split(\"@\")[-1]).", "Tamanho de string é len(). A senha precisa de pelo menos 8 caracteres."],
         description:
             "Receber os dados, validar o que chega e devolver a resposta certa pra cada caso.",
         points: 5,
@@ -78,6 +82,8 @@ const TASKS: SeedTask[] = [
         position: 2,
         trackName: "Banco",
         title: "Guardar o usuário no banco",
+        guide: [{"type": "text", "value": "O banco chegou como lista de registros; o próximo id é só o tamanho dela mais um. O novo registro é um dicionário montado com o id novo e os campos de quem chegou."}, {"type": "code", "value": "registros = [{\"id\": 1}, {\"id\": 2}]\nproximo = len(registros) + 1   # 3"}],
+        hints: ["len(banco) devolve quantos registros já existem.", "Monte o retorno juntando o id novo com os campos de dados: {\"id\": ..., \"nome\": dados[\"nome\"], ...}."],
         description: "Salvar quem passou na validação e devolver o registro criado com o id certo.",
         points: 3,
         entryPoint: "cadastrar_no_banco",
@@ -124,6 +130,8 @@ const TASKS: SeedTask[] = [
         position: 3,
         trackName: "E-mail",
         title: "Barrar e-mail repetido",
+        guide: [{"type": "text", "value": "ANA@x.com e ana@x.com precisam ser o mesmo e-mail. Essa conta se chama normalização: tirar os espaços das pontas com .strip() e passar pra minúsculas com .lower() antes de comparar."}, {"type": "code", "value": "\"  Ana@X.com \".strip().lower()   # \"ana@x.com\""}],
+        hints: ["Normalize o e-mail recebido E os e-mails do banco antes de comparar.", "Uma lista comprehension resolve: email_limpo in [e.strip().lower() for e in banco]."],
         description: "Se o e-mail já existe no banco, o cadastro não pode passar.",
         points: 3,
         entryPoint: "email_ja_existe",
@@ -170,6 +178,8 @@ const TASKS: SeedTask[] = [
         position: 4,
         trackName: "Hash",
         title: "Proteger a senha com hash",
+        guide: [{"type": "text", "value": "Hash é embaralhar a senha num número que não dá pra voltar atrás. O time já escolheu o algoritmo, o djb2: começa em 5381 e, a cada caractere do texto \"salt:senha\", vira (h * 33 + código do caractere) % 1000003. O código de um caractere é ord(c)."}, {"type": "code", "value": "h = 5381\nfor c in \"abc:segredo\":\n    h = (h * 33 + ord(c)) % 1000003"}],
+        hints: ["Monte o texto na ordem combinada: salt + \":\" + senha.", "O % 1000003 acontece a cada passo do laço, não só no final."],
         description: "Guardar a senha protegida: nunca em texto puro, sempre com salt.",
         points: 5,
         entryPoint: "hash_senha",
@@ -218,6 +228,8 @@ const TASKS: SeedTask[] = [
         position: 5,
         trackName: "Login",
         title: "Endpoint de login",
+        guide: [{"type": "text", "value": "Login é achar o usuário e conferir a senha. O banco traz o hash gravado; a senha tentada só confere se hash_senha(senha, \"padrao\") bater com ele. E-mail maiúsculo entra normal: normalize antes de comparar, como na task do e-mail repetido."}],
+        hints: ["Percorra o banco com for u in banco: e compare u[\"email\"] normalizado com o e-mail recebido normalizado.", "Usuário não achado ou hash diferente dão o MESMO 401: é de propósito, pra não entregar quais e-mails existem."],
         description: "Autenticar quem já tem conta e devolver a sessão.",
         points: 5,
         entryPoint: "login",

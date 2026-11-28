@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, ChevronRight, ClockExam, Play, X } from '../../components/Icons';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ClockExam, Play, X } from '../../components/Icons';
 import {
   fetchSprintTask,
   runSprintTask,
@@ -45,11 +45,13 @@ export function TaskScreen({
   const [code, setCode] = useState('');
   const [saved, setSaved] = useState(true);
   const [lastRun, setLastRun] = useState<SprintRunResult | null>(null);
+  const [hintsShown, setHintsShown] = useState<string[]>([]);
   const clock = useCountdown(deadline);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
     mainRef.current?.focus();
+    setHintsShown([]);
     let active = true;
     fetchSprintTask(taskId)
       .then((loaded) => {
@@ -90,6 +92,11 @@ export function TaskScreen({
   function editCode(next: string) {
     setCode(next);
     setSaved(false);
+  }
+
+  function showNextHint() {
+    if (!detail) return;
+    setHintsShown((shown) => detail.hints.slice(0, shown.length + 1));
   }
 
   async function runTests() {
@@ -203,6 +210,27 @@ export function TaskScreen({
             <span className="g-label">{t('projects.specLabel')}</span>
             <h2 id="g-spec-h">{t('projects.specTitle')}</h2>
           </div>
+
+          {/* Teaching layer: the concept, an example, and where to start.
+              A task must not demand knowledge it did not teach. */}
+          {detail.guide.length > 0 && (
+            <details className="g-guide" open>
+              <summary>
+                <span className="g-label">{t('projects.guideLabel')}</span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </summary>
+              <div className="g-guide__body">
+                {detail.guide.map((block, i) =>
+                  block.type === 'code' ? (
+                    <pre className="g-guide__code" key={i}>{block.value}</pre>
+                  ) : (
+                    <p className="g-guide__text" key={i}>{block.value}</p>
+                  ),
+                )}
+              </div>
+            </details>
+          )}
+
           <ol className="g-crits">
             {detail.criteria.map((crit, i) => (
               <li className="g-crit" data-state={states[i] ?? 'idle'} key={crit}>
@@ -226,6 +254,21 @@ export function TaskScreen({
               ))}
             </div>
           </div>
+
+          {/* Progressive hints: revealed one at a time, only when asked. */}
+          {detail.hints.length > 0 && (
+            <div className="g-hints">
+              <span className="g-label">{t('projects.hintsLabel')}</span>
+              {hintsShown.map((hint, i) => (
+                <p className="g-hints__item g-bubble" key={i}>{hint}</p>
+              ))}
+              {hintsShown.length < detail.hints.length && (
+                <button type="button" className="g-btn g-btn--quiet g-hints__more" onClick={showNextHint}>
+                  {t('projects.hintAsk', { left: detail.hints.length - hintsShown.length })}
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Editor */}

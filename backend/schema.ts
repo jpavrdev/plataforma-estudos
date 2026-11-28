@@ -1440,6 +1440,11 @@ export const sprintTasks = pgTable(
         starterCode: text("starter_code").notNull(),
         // The spec criteria the PO wrote; they light up with their test.
         criteria: jsonb("criteria").$type<string[]>().notNull().default([]),
+        // Teaching layer: short blocks explaining the concept (with an
+        // example) so a task never demands knowledge it did not teach.
+        guide: jsonb("guide").$type<{ type: "text" | "code"; value: string }[]>().notNull().default([]),
+        // Progressive hints, revealed one at a time when the student asks.
+        hints: jsonb("hints").$type<string[]>().notNull().default([]),
         // Deprecated display-only list; real cases live in sprint_task_tests.
         tests: jsonb("tests")
             .$type<{ name: string; ms: number }[]>()

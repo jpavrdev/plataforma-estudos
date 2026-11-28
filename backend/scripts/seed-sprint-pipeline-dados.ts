@@ -24,6 +24,8 @@ type SeedTask = {
     entryPoint: string;
     starterCode: string;
     criteria: string[];
+    guide: { type: "text" | "code"; value: string }[];
+    hints: string[];
     tests: SeedTest[];
 };
 
@@ -32,6 +34,8 @@ const TASKS: SeedTask[] = [
         position: 1,
         trackName: "Parse",
         title: "Dividir uma linha de CSV",
+        guide: [{"type": "text", "value": "CSV é texto separado por vírgulas. str.split(\",\") quebra a linha nos campos e .strip() tira os espaços das pontas de cada um. Só cuidado com um caso: linha vazia devolve lista vazia, e \"\".split(\",\") devolve [\"\"]."}, {"type": "code", "value": "\" a , b \".split(\",\")   # [\" a \", \" b \"]\n\" a \".strip()          # \"a\""}],
+        hints: ["Uma lista comprehension limpa tudo de uma vez: [campo.strip() for campo in linha.split(\",\")].", "Antes de tudo, se a linha só tem espaços (linha.strip() == \"\"), devolva []."],
         description: "Ler uma linha de CSV e devolver os campos limpos, sem espaços sobrando.",
         points: 5,
         entryPoint: "dividir_linha",
@@ -78,6 +82,8 @@ const TASKS: SeedTask[] = [
         position: 2,
         trackName: "Tipos",
         title: "Tipar os valores",
+        guide: [{"type": "text", "value": "Números chegam como texto do CSV. int(\"31\") vira 31 e float(\"3.5\") vira 3.5, mas int(\"ana\") explode com ValueError: daí o try/except pra tentar int, depois float, e desistir por último."}, {"type": "code", "value": "try:\n    return int(valor)\nexcept ValueError:\n    pass"}],
+        hints: ["String vazia vira None antes de qualquer tentativa.", "Se o valor já é int ou float, devolva como veio: isinstance(valor, (int, float))."],
         description: "Números chegam como texto; o pipeline precisa deles como números de verdade.",
         points: 3,
         entryPoint: "tipar",
@@ -104,6 +110,8 @@ const TASKS: SeedTask[] = [
         position: 3,
         trackName: "Filtro",
         title: "Filtrar registros",
+        guide: [{"type": "text", "value": "Filtrar é escolher quem fica. Uma lista comprehension com a condição certa resolve: [r for r in registros if condição]. Cada operador é uma condição: == pra eq, > pra gt, < pra lt e \"parte\" in texto pra contains."}, {"type": "code", "value": "[r for r in registros if r.get(\"idade\") > 25]        # gt\n[r for r in registros if \"ana\" in r.get(\"nome\", \"\")]  # contains"}],
+        hints: ["Um if por operador, cada um devolvendo a lista certa, e no final return [] resolve o desconhecido.", "No contains, transforme os dois lados em texto com str() pra comparar sem surpresa."],
         description: "O relatório só mostra quem passa no filtro: igual, maior, menor ou contém.",
         points: 5,
         entryPoint: "filtrar",
@@ -150,6 +158,8 @@ const TASKS: SeedTask[] = [
         position: 4,
         trackName: "Agregação",
         title: "Agrupar e somar",
+        guide: [{"type": "text", "value": "Agregação é um dicionário acumulando somas: a chave é o valor da coluna agrupada e o número vai somando. dict.get(chave, 0) devolve 0 quando a chave ainda não existe, que é o truque do acumulador."}, {"type": "code", "value": "totais = {}\ntotais[\"SP\"] = totais.get(\"SP\", 0) + 10   # 10\ntotais[\"SP\"] = totais.get(\"SP\", 0) + 7    # 17"}],
+        hints: ["Um for r in registros: e duas linhas dentro: tire a chave e some o campo.", "A ordem dos grupos sai na ordem de chegada se você só atualizar, sem ordenar nada."],
         description: "Somar um valor por grupo: a agregação que fecha qualquer relatório.",
         points: 3,
         entryPoint: "agrupar_somar",
@@ -196,6 +206,8 @@ const TASKS: SeedTask[] = [
         position: 5,
         trackName: "Relatório",
         title: "Fechar o relatório",
+        guide: [{"type": "text", "value": "O relatório fecha com total e média. O total é len(registros). A média é a soma das idades dividida pelo total, com round(..., 1) pra deixar uma casa. Lista vazia tem média None e total 0: cuide da divisão por zero."}, {"type": "code", "value": "round((30 + 31) / 2, 1)   # 30.5"}],
+        hints: ["sum(r[\"idade\"] for r in registros) soma a coluna.", "Resolva o caso da lista vazia ANTES de calcular a média."],
         description: "O produto final: total de registros e a média de idade, com uma casa.",
         points: 5,
         entryPoint: "resumo",

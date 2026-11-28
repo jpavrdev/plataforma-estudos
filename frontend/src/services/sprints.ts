@@ -60,6 +60,8 @@ export type SprintTaskDetail = {
   tag: string;
   language: string;
   criteria: string[];
+  guide: { type: 'text' | 'code'; value: string }[];
+  hints: string[];
   tests: { name: string }[];
   starterCode: string;
   code: string;

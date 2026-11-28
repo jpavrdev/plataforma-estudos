@@ -321,6 +321,9 @@ describe("sprint game", () => {
         const detail = await get(`/sprints/tasks/${tasks[0].id}`, token);
         assert.equal(detail.body.status, "backlog");
         assert.equal(detail.body.code, "meu codigo");
+        // The teaching layer travels with the detail, empty until seeded.
+        assert.ok(Array.isArray(detail.body.guide));
+        assert.ok(Array.isArray(detail.body.hints));
     });
 
     test("the sprint ends when every task is done", async () => {
