@@ -259,7 +259,7 @@ async function seed() {
     if (!existing) {
         const [created] = await db
             .insert(sprints)
-            .values({ slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", endsAt, position: 2, published: true })
+            .values({ recommendedTrail: "Dados para Produto", slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", endsAt, position: 2, published: true })
             .returning();
         sprintId = created.id;
         console.log(`Sprint criada: ${created.product}`);
@@ -267,7 +267,7 @@ async function seed() {
         sprintId = existing.id;
         await db
             .update(sprints)
-            .set({ product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", endsAt, published: true })
+            .set({ product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", recommendedTrail: "Dados para Produto", endsAt, published: true })
             .where(eq(sprints.id, sprintId));
         console.log("Sprint atualizada.");
     }

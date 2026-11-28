@@ -227,6 +227,8 @@ export function TaskScreen({
                     <pre className="g-guide__code" key={i}>{block.value}</pre>
                   ) : block.type === 'check' ? (
                     <GuideCheck block={block} key={i} />
+                  ) : block.type === 'lesson' ? (
+                    <GuideLesson block={block} key={i} />
                   ) : (
                     <p className="g-guide__text" key={i}>{block.value}</p>
                   ),
@@ -355,6 +357,36 @@ export function TaskScreen({
         </section>
       </div>
     </main>
+  );
+}
+
+// Pointer to where the concept was taught: the guide says which trail and
+// lesson covers it, the API resolves real ids, and the block deep-links the
+// class in a new tab so the live code stays untouched.
+function GuideLesson({ block }: { block: Extract<GuideBlock, { type: 'lesson' }> }) {
+  const { t } = useTranslation();
+  const href =
+    block.trailId && block.lessonId ? `/trilhas/${block.trailId}/aula/${block.lessonId}` : null;
+  const title = block.lessonTitle || t('projects.lessonFallback');
+  return (
+    <div className="g-lesson">
+      <span className="g-label">{t('projects.seenInLabel')}</span>
+      {href ? (
+        <a className="g-lesson__link" href={href} target="_blank" rel="noreferrer">
+          <span className="g-lesson__where">
+            {block.trailName} · {title}
+          </span>
+          <span className="g-lesson__note">{block.note}</span>
+        </a>
+      ) : (
+        <div className="g-lesson__link g-lesson__link--plain">
+          <span className="g-lesson__where">
+            {block.trailName} · {title}
+          </span>
+          <span className="g-lesson__note">{block.note}</span>
+        </div>
+      )}
+    </div>
   );
 }
 

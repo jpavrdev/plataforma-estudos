@@ -289,6 +289,7 @@ async function seed() {
         const [created] = await db
             .insert(sprints)
             .values({
+                recommendedTrail: "Python",
                 slug: SLUG,
                 product: "API de cadastro",
                 summary: "Um produto que cresce task por task: o que você entrega vira a base da próxima.",
@@ -306,6 +307,7 @@ async function seed() {
         await db
             .update(sprints)
             .set({
+                recommendedTrail: "Python",
                 product: "API de cadastro",
                 summary: "Um produto que cresce task por task: o que você entrega vira a base da próxima.",
                 area: "backend",

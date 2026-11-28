@@ -271,6 +271,17 @@ function SprintCatalog({
             </div>
             <h2 className="g-catalog__title">{entry.product}</h2>
             <p className="g-catalog__summary">{entry.summary}</p>
+            {entry.recommendedTrail && (
+              <a
+                className="g-catalog__trail"
+                href={`/trilhas/${entry.recommendedTrail.id}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span className="g-label">{t('projects.recommendedLabel')}</span>
+                <span className="g-catalog__trail-name">{entry.recommendedTrail.name}</span>
+              </a>
+            )}
             <div className="g-catalog__foot">
               <span className="g-catalog__progress">
                 {entry.over ? (

@@ -17,7 +17,8 @@ const END_MS = (3 * 24 + 6) * 3_600_000;
 type SeedTest = { name: string; input: string; expectedOutput: string };
 type SeedGuideBlock =
     | { type: "text" | "code"; value: string }
-    | { type: "check"; ask: string; options: string[]; answer: number; why: string };
+    | { type: "check"; ask: string; options: string[]; answer: number; why: string }
+    | { type: "lesson"; trail: string; module: number; lesson: number; note: string };
 type SeedTask = {
     position: number;
     trackName: string;
@@ -37,7 +38,7 @@ const TASKS: SeedTask[] = [
         position: 1,
         trackName: "Tokenizar",
         title: "Tokenizar o texto",
-        guide: [{"type": "text", "value": "Todo modelo de linguagem começa quebrando o texto em tokens. O nosso é char-level: cada caractere é um token. Em Python, uma string é iterável: listar os caracteres é listar a string."}, {"type": "code", "value": "list(\"aba\")   # [\"a\", \"b\", \"a\"]"}],
+        guide: [{"type": "text", "value": "Todo modelo de linguagem começa quebrando o texto em tokens. O nosso é char-level: cada caractere é um token. Em Python, uma string é iterável: listar os caracteres é listar a string."}, {"type": "lesson", "trail": "Fundamentos de LLMs", "module": 2, "lesson": 1, "note": "O tokenizer do jogo é char-level; a aula mostra o que é um token e por onde todo modelo começa."}, {"type": "code", "value": "list(\"aba\")   # [\"a\", \"b\", \"a\"]"}],
         hints: ["list() em cima da string já devolve a lista de caracteres.", "Texto vazio devolve lista vazia: list(\"\") é []. Não precisa de caso especial."],
         description: "Todo modelo de linguagem começa quebrando o texto em tokens: aqui, caracteres.",
         points: 5,
@@ -65,7 +66,7 @@ const TASKS: SeedTask[] = [
         position: 2,
         trackName: "Vocabulário",
         title: "Montar o vocabulário",
-        guide: [{"type": "text", "value": "O vocabulário é a lista de tokens que o modelo conhece, sem repetição e em ordem. set() remove as repetições e sorted() devolve a lista ordenada."}, {"type": "code", "value": "sorted(set([\"a\", \"b\", \"a\"]))   # [\"a\", \"b\"]"}],
+        guide: [{"type": "text", "value": "O vocabulário é a lista de tokens que o modelo conhece, sem repetição e em ordem. set() remove as repetições e sorted() devolve a lista ordenada."}, {"type": "lesson", "trail": "Python", "module": 4, "lesson": 4, "note": "Tirar repetição com conjunto e ordenar o resultado é a dupla dessa aula; a task pede as duas juntas."}, {"type": "code", "value": "sorted(set([\"a\", \"b\", \"a\"]))   # [\"a\", \"b\"]"}],
         hints: ["Maiúscula e minúscula são tokens diferentes: não normalize nada aqui.", "Duas funções resolvem: uma tira as repetições, a outra ordena o resultado."],
         description: "A lista de tokens distintos que o modelo conhece, em ordem alfabética.",
         points: 3,
@@ -97,7 +98,7 @@ const TASKS: SeedTask[] = [
         position: 3,
         trackName: "Contagem",
         title: "Contar os pares",
-        guide: [{"type": "text", "value": "O modelo de bigramas conta quantas vezes cada token veio logo depois de cada token. zip(tokens, tokens[1:]) percorre os pares vizinhos sem laço manual; a contagem vive num dicionário de dicionários: o primeiro token aponta pra outro dicionário com o segundo e a contagem."}, {"type": "code", "value": "list(zip([\"a\", \"b\", \"a\"], [\"b\", \"a\"]))\n# [(\"a\", \"b\"), (\"b\", \"a\")]"}],
+        guide: [{"type": "text", "value": "O modelo de bigramas conta quantas vezes cada token veio logo depois de cada token. zip(tokens, tokens[1:]) percorre os pares vizinhos sem laço manual; a contagem vive num dicionário de dicionários: o primeiro token aponta pra outro dicionário com o segundo e a contagem."}, {"type": "lesson", "trail": "Fundamentos de LLMs", "module": 1, "lesson": 2, "note": "O bigrama que você está contando é o n-grama mais simples dessa história; a aula mostra o caminho dele até o transformer."}, {"type": "code", "value": "list(zip([\"a\", \"b\", \"a\"], [\"b\", \"a\"]))\n# [(\"a\", \"b\"), (\"b\", \"a\")]"}],
         hints: ["Pra cada par (a, b): contagem.setdefault(a, {}) e depois contagem[a][b] = contagem[a].get(b, 0) + 1.", "Lista com um token só não tem vizinhos: o zip vazio já devolve {} naturalmente."],
         description: "O coração do modelo: quantas vezes cada token veio depois de cada token.",
         points: 5,
@@ -137,7 +138,7 @@ const TASKS: SeedTask[] = [
         position: 4,
         trackName: "Probabilidade",
         title: "Suavizar com Laplace",
-        guide: [{"type": "text", "value": "Antes da fórmula, o problema: dividir contagens é frágil. Um par que nunca apareceu daria probabilidade zero, e zero estraga qualquer conta, porque o modelo ficaria proibido de dizer algo novo. Somar 1 em todas as contagens resolve: cada par do vocabulário ganha uma fatia mínima. É a suavização de Laplace."}, {"type": "text", "value": "P = (contagem do par + 1) / (total do contexto + V), onde V é o tamanho do vocabulário do modelo: todos os tokens que aparecem como chave de fora OU de dentro."}, {"type": "code", "value": "# modelo {\"a\": {\"b\": 3}}: V = {a, b} = 2\n# P(b|a) = (3 + 1) / (3 + 2) = 0.8"}, {"type": "check", "ask": "Por que somar 1 em todas as contagens, e não só nas que estão em zero?", "options": ["Para o resultado da divisão ficar sempre maior que 1", "Para que um par nunca visto ainda tenha chance de sair", "Para compensar textos muito curtos"], "answer": 1, "why": "Somar em tudo mantém a ordem relativa dos pares vistos e dá a todos, inclusive os nunca vistos, uma fatia mínima: o modelo nunca diz nunca."}],
+        guide: [{"type": "text", "value": "Antes da fórmula, o problema: dividir contagens é frágil. Um par que nunca apareceu daria probabilidade zero, e zero estraga qualquer conta, porque o modelo ficaria proibido de dizer algo novo. Somar 1 em todas as contagens resolve: cada par do vocabulário ganha uma fatia mínima. É a suavização de Laplace."}, {"type": "lesson", "trail": "Estatística Matemática", "module": 1, "lesson": 4, "note": "P(próximo | contexto) é uma probabilidade condicional; a aula formaliza o que a fórmula calcula."}, {"type": "text", "value": "P = (contagem do par + 1) / (total do contexto + V), onde V é o tamanho do vocabulário do modelo: todos os tokens que aparecem como chave de fora OU de dentro."}, {"type": "code", "value": "# modelo {\"a\": {\"b\": 3}}: V = {a, b} = 2\n# P(b|a) = (3 + 1) / (3 + 2) = 0.8"}, {"type": "check", "ask": "Por que somar 1 em todas as contagens, e não só nas que estão em zero?", "options": ["Para o resultado da divisão ficar sempre maior que 1", "Para que um par nunca visto ainda tenha chance de sair", "Para compensar textos muito curtos"], "answer": 1, "why": "Somar em tudo mantém a ordem relativa dos pares vistos e dá a todos, inclusive os nunca vistos, uma fatia mínima: o modelo nunca diz nunca."}],
         hints: ["Monte o vocabulário juntando as chaves de fora com todas as de dentro: comece com set(modelo) e atualize com cada destinos.", "destinos = modelo.get(ctx, {}) dá as contagens do contexto (vazio se não existe) e total = sum(destinos.values())."],
         description: "P(tok depois de ctx) com suavização de Laplace, pra o modelo nunca dizer zero.",
         points: 5,
@@ -193,7 +194,7 @@ const TASKS: SeedTask[] = [
         position: 5,
         trackName: "Geração",
         title: "Gerar texto",
-        guide: [{"type": "text", "value": "Geração é sortear o próximo token olhando as contagens do contexto atual. random.Random(seed) cria um sorteio reproduzível: a mesma seed sorteia sempre a mesma coisa. .choices(tokens, weights=pesos)[0] sorteia um item ponderado, na ordem em que os tokens aparecem no contexto."}, {"type": "code", "value": "r = random.Random(7)\nr.choices([\"b\", \"c\"], weights=[2, 1])[0]\n# sorteio ponderado: b tem peso 2, c tem peso 1"}, {"type": "check", "ask": "No sorteio do próximo token, um token com peso 6 contra outro com peso 2: o que acontece?", "options": ["O de peso 6 sempre sai", "Os dois podem sair, mas o de peso 6 sai cerca de três vezes mais", "Os dois saem em partes iguais"], "answer": 1, "why": "O sorteio é ponderado: o peso define a chance relativa. 6 contra 2 é o triplo de chance, não certeza. É isso que dá variedade ao texto gerado."}],
+        guide: [{"type": "text", "value": "Geração é sortear o próximo token olhando as contagens do contexto atual. random.Random(seed) cria um sorteio reproduzível: a mesma seed sorteia sempre a mesma coisa. .choices(tokens, weights=pesos)[0] sorteia um item ponderado, na ordem em que os tokens aparecem no contexto."}, {"type": "lesson", "trail": "Fundamentos de LLMs", "module": 5, "lesson": 2, "note": "Sortear pelo peso é amostragem; a aula mostra como os modelos reais escolhem o próximo token."}, {"type": "code", "value": "r = random.Random(7)\nr.choices([\"b\", \"c\"], weights=[2, 1])[0]\n# sorteio ponderado: b tem peso 2, c tem peso 1"}, {"type": "check", "ask": "No sorteio do próximo token, um token com peso 6 contra outro com peso 2: o que acontece?", "options": ["O de peso 6 sempre sai", "Os dois podem sair, mas o de peso 6 sai cerca de três vezes mais", "Os dois saem em partes iguais"], "answer": 1, "why": "O sorteio é ponderado: o peso define a chance relativa. 6 contra 2 é o triplo de chance, não certeza. É isso que dá variedade ao texto gerado."}],
         hints: ["A cada passo: opcoes = modelo.get(ctx, {}); sem opções, break (beco sem saída).", "O token sorteado entra na saída e vira o próximo contexto. Liste tokens e pesos na ordem do dict: list(opcoes.keys()) e list(opcoes.values())."],
         description: "A SLM fala: sorteia o próximo token pelos pesos do modelo, com seed fixa.",
         points: 5,
@@ -251,7 +252,7 @@ async function seed() {
     if (!existing) {
         const [created] = await db
             .insert(sprints)
-            .values({ slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", endsAt, position: 3, published: true })
+            .values({ slug: SLUG, product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", recommendedTrail: "Fundamentos de LLMs", endsAt, position: 3, published: true })
             .returning();
         sprintId = created.id;
         console.log(`Sprint criada: ${created.product}`);
@@ -259,7 +260,7 @@ async function seed() {
         sprintId = existing.id;
         await db
             .update(sprints)
-            .set({ product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", endsAt, published: true })
+            .set({ product: PRODUCT, summary: SUMMARY, area: AREA, language: "python", recommendedTrail: "Fundamentos de LLMs", endsAt, published: true })
             .where(eq(sprints.id, sprintId));
         console.log("Sprint atualizada.");
     }

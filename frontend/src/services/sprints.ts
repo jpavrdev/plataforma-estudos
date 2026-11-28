@@ -26,6 +26,7 @@ export type SprintCatalogEntry = {
   summary: string;
   area: SprintArea;
   language: string;
+  recommendedTrail: { id: string; name: string } | null;
   totalTasks: number;
   delivered: number;
   over: boolean;
@@ -50,11 +51,20 @@ export type SprintData = {
   ranking: RankEntry[];
 };
 
-// The teaching layer travels as blocks: prose, a code sample, or a checkpoint
-// question the student answers before coding (with its explanation).
+// The teaching layer travels as blocks: prose, a code sample, a checkpoint
+// question the student answers before coding (with its explanation), or a
+// pointer to the class where the concept was taught (resolved by the API).
 export type GuideBlock =
   | { type: 'text' | 'code'; value: string }
-  | { type: 'check'; ask: string; options: string[]; answer: number; why: string };
+  | { type: 'check'; ask: string; options: string[]; answer: number; why: string }
+  | {
+      type: 'lesson';
+      note: string;
+      trailName: string;
+      lessonTitle: string;
+      trailId: string | null;
+      lessonId: string | null;
+    };
 
 export type SprintTaskDetail = {
   id: string;

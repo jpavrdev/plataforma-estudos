@@ -107,6 +107,20 @@
 }
 .g-catalog__card:hover { transform: translateY(-3px); }
 .g-catalog__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Recommended trail: the class material behind the project */
+.g-catalog__trail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--g-lilac-line);
+  background: var(--g-lilac-soft);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.g-catalog__trail:hover { border-color: var(--g-purple); }
+.g-catalog__trail-name { font-size: 14px; font-weight: 600; color: var(--g-purple-text); }
 .g-catalog__area {
   padding: 3px 10px;
   border-radius: 999px;
@@ -643,6 +657,22 @@
 .g-guide[open] summary svg { transform: rotate(180deg); }
 .g-guide__body { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 .g-guide__text { margin: 0; font-size: 14px; line-height: 1.55; color: var(--g-body); }
+/* Pointer to the class where the concept was taught */
+.g-lesson { display: flex; flex-direction: column; gap: 6px; }
+.g-lesson__link {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--g-lilac-line);
+  background: var(--g-lilac-soft);
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+a.g-lesson__link:hover { border-color: var(--g-purple); transform: translateY(-1px); }
+.g-lesson__where { font-family: var(--font-code); font-size: 12px; font-weight: 700; color: var(--g-purple-text); }
+.g-lesson__note { font-size: 13px; line-height: 1.45; color: var(--g-body); }
 /* Checkpoint inside the guide: qualitative question answered before coding */
 .g-check {
   display: flex;

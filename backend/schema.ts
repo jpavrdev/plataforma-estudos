@@ -1406,6 +1406,14 @@ export const userSprintTaskStatus = pgEnum("user_sprint_task_status", [
     "done",
 ]);
 
+// Guide blocks of a sprint task: prose, a code sample, a checkpoint question
+// and a pointer to the trail lesson that teaches the concept (resolved to
+// real ids on read, so content stays id-free and portable).
+export type SprintGuideBlock =
+    | { type: "text" | "code"; value: string }
+    | { type: "check"; ask: string; options: string[]; answer: number; why: string }
+    | { type: "lesson"; trail: string; module: number; lesson: number; note: string };
+
 export const sprints = pgTable("sprints", {
     id: uuid("id").primaryKey().defaultRandom(),
     slug: varchar("slug", { length: 80 }).notNull().unique(),
@@ -1415,6 +1423,8 @@ export const sprints = pgTable("sprints", {
     // a project, and with it the language it is written in.
     area: varchar("area", { length: 20 }).notNull().default("backend"),
     language: challengeLanguage("language").notNull().default("python"),
+    // Trail name recommended before this project; resolved to an id on read.
+    recommendedTrail: varchar("recommended_trail", { length: 255 }),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     position: integer("position").notNull().default(1),
     published: boolean("published").notNull().default(false),
@@ -1442,7 +1452,7 @@ export const sprintTasks = pgTable(
         criteria: jsonb("criteria").$type<string[]>().notNull().default([]),
         // Teaching layer: short blocks explaining the concept (with an
         // example) so a task never demands knowledge it did not teach.
-        guide: jsonb("guide").$type<{ type: "text" | "code"; value: string }[]>().notNull().default([]),
+        guide: jsonb("guide").$type<SprintGuideBlock[]>().notNull().default([]),
         // Progressive hints, revealed one at a time when the student asks.
         hints: jsonb("hints").$type<string[]>().notNull().default([]),
         // Deprecated display-only list; real cases live in sprint_task_tests.

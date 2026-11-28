@@ -1,6 +1,15 @@
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db.ts";
-import { sprints, sprintTaskTests, sprintTasks, userSprintTasks, users } from "../../schema.ts";
+import {
+    lessons,
+    modules,
+    sprints,
+    sprintTaskTests,
+    sprintTasks,
+    trails,
+    userSprintTasks,
+    users,
+} from "../../schema.ts";
 import { AppError } from "../errors/AppError.ts";
 import { XP_PER_SPRINT_POINT } from "../domain/xp.ts";
 import { runOnRunner } from "./runner.client.ts";
@@ -10,6 +19,66 @@ import { outputMatches, returnMatches } from "../domain/challenge.ts";
 // user_sprint_tasks (a row per touched task, holding status and live code).
 // A task with no row is backlog; the first not-done task is the unlocked one,
 // everything after it is locked.
+
+// A lesson reference inside a guide block names the trail by name and the
+// lesson by module/lesson position, because ids differ between environments.
+// On read it is resolved to real ids so the client can deep-link the class.
+type LessonRef = {
+    type: "lesson";
+    trail: string;
+    module: number;
+    lesson: number;
+    note: string;
+};
+
+type ResolvedLesson = {
+    type: "lesson";
+    note: string;
+    trailName: string;
+    lessonTitle: string;
+    trailId: string | null;
+    lessonId: string | null;
+};
+
+async function resolveLessonRef(ref: LessonRef): Promise<ResolvedLesson> {
+    const [hit] = await db
+        .select({
+            trailId: trails.id,
+            trailName: trails.name,
+            lessonId: lessons.id,
+            lessonTitle: lessons.title,
+        })
+        .from(lessons)
+        .innerJoin(modules, eq(modules.id, lessons.moduleId))
+        .innerJoin(trails, eq(trails.id, lessons.trailId))
+        .where(
+            and(
+                eq(trails.name, ref.trail),
+                eq(modules.position, ref.module),
+                eq(lessons.position, ref.lesson),
+                eq(lessons.published, true),
+            ),
+        );
+    return {
+        type: "lesson",
+        note: ref.note,
+        trailName: hit?.trailName ?? ref.trail,
+        lessonTitle: hit?.lessonTitle ?? "",
+        trailId: hit?.trailId ?? null,
+        lessonId: hit?.lessonId ?? null,
+    };
+}
+
+async function resolveGuide(guide: unknown): Promise<unknown[]> {
+    if (!Array.isArray(guide)) return [];
+    return Promise.all(
+        guide.map((block) =>
+            block && typeof block === "object" && (block as LessonRef).type === "lesson"
+                ? resolveLessonRef(block as LessonRef)
+                : block,
+        ),
+    );
+}
 
 export type SprintTaskView = {
     id: string;
@@ -52,10 +121,24 @@ export async function listSprints(userId: string) {
     const bySprint = new Map(counts.map((c) => [c.sprintId, c]));
     const doneBySprint = new Map(done.map((d) => [d.sprintId, Number(d.n)]));
 
+    // Recommended trails are stored by name; one query resolves them all so
+    // the catalog can link the class material behind each project.
+    const names = [...new Set(all.map((s) => s.recommendedTrail).filter((n): n is string => !!n))];
+    const recommended = names.length
+        ? await db
+              .select({ id: trails.id, name: trails.name })
+              .from(trails)
+              .where(inArray(trails.name, names))
+        : [];
+    const recommendedByName = new Map(recommended.map((r) => [r.name, r]));
+
     return {
         sprints: all.map((sprint) => {
             const total = Number(bySprint.get(sprint.id)?.total ?? 0);
             const delivered = doneBySprint.get(sprint.id) ?? 0;
+            const recommendedTrail = sprint.recommendedTrail
+                ? recommendedByName.get(sprint.recommendedTrail) ?? null
+                : null;
             return {
                 id: sprint.id,
                 slug: sprint.slug,
@@ -63,6 +146,7 @@ export async function listSprints(userId: string) {
                 summary: sprint.summary,
                 area: sprint.area,
                 language: sprint.language,
+                recommendedTrail,
                 totalTasks: total,
                 delivered,
                 over: total > 0 && delivered === total,
@@ -194,7 +278,7 @@ export async function taskDetail(userId: string, taskId: string) {
         tag: task.tag,
         language: task.language,
         criteria: task.criteria,
-        guide: task.guide,
+        guide: await resolveGuide(task.guide),
         hints: task.hints,
         tests: tests.map((t) => ({ name: t.name })),
         starterCode: task.starterCode,
