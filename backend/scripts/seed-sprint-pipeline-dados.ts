@@ -15,6 +15,10 @@ const AREA = "data";
 const END_MS = (3 * 24 + 6) * 3_600_000;
 
 type SeedTest = { name: string; input: string; expectedOutput: string };
+type SeedGuideBlock =
+    | { type: "text" | "code"; value: string }
+    | { type: "check"; ask: string; options: string[]; answer: number; why: string }
+    | { type: "lesson"; trail: string; module: number; lesson: number; note: string };
 type SeedTask = {
     position: number;
     trackName: string;
@@ -24,7 +28,7 @@ type SeedTask = {
     entryPoint: string;
     starterCode: string;
     criteria: string[];
-    guide: { type: "text" | "code"; value: string }[];
+    guide: SeedGuideBlock[];
     hints: string[];
     tests: SeedTest[];
 };
@@ -249,6 +253,147 @@ const TASKS: SeedTask[] = [
     # O relatorio final do pipeline: quantos registros e a media de idade.
     # TODO: devolver {"total": n, "media_idade": media} com uma casa
     return {"total": 0, "media_idade": None}`,
+    },
+
+    {
+        position: 6,
+        trackName: "Ordenar",
+        title: "Ordenar os registros",
+        guide: [{"type": "text", "value": "Relatório pede ordem. sorted() aceita uma função de chave com key=: ela recebe o registro e devolve o campo que manda na ordem. E a ordenação do Python é estável: empate mantém a ordem original, o que salva relatórios com chaves repetidas."}, {"type": "code", "value": "sorted(registros, key=lambda r: r[\"idade\"])\n# o registro inteiro viaja; a chave so decide a ordem"}],
+        hints: ["lambda r: r[coluna] devolve o campo certo pra qualquer coluna.", "Não reescreva a lista recebida: devolva a lista nova do sorted()."],
+        description: "Ordenar a tabela por qualquer coluna, mantendo a ordem original nos empates.",
+        points: 3,
+        entryPoint: "ordenar_por",
+        criteria: [
+            "A ordem segue a coluna pedida, crescente.",
+            "Empates mantêm a ordem original.",
+            "O registro inteiro viaja, não só a chave.",
+            "Lista vazia devolve lista vazia.",
+            "A lista recebida não é alterada.",
+        ],
+        tests: [
+            { name: "ordena_por_idade", input: "[[{\"nome\": \"ana\", \"idade\": 31}, {\"nome\": \"bia\", \"idade\": 22}, {\"nome\": \"caio\", \"idade\": 27}], \"idade\"]", expectedOutput: "[{\"nome\": \"bia\", \"idade\": 22}, {\"nome\": \"caio\", \"idade\": 27}, {\"nome\": \"ana\", \"idade\": 31}]" },
+            { name: "empate_mantem_a_ordem", input: "[[{\"nome\": \"ana\", \"nota\": 8}, {\"nome\": \"bia\", \"nota\": 8}, {\"nome\": \"caio\", \"nota\": 5}], \"nota\"]", expectedOutput: "[{\"nome\": \"caio\", \"nota\": 5}, {\"nome\": \"ana\", \"nota\": 8}, {\"nome\": \"bia\", \"nota\": 8}]" },
+            { name: "ordena_por_nome", input: "[[{\"nome\": \"caio\"}, {\"nome\": \"ana\"}, {\"nome\": \"bia\"}], \"nome\"]", expectedOutput: "[{\"nome\": \"ana\"}, {\"nome\": \"bia\"}, {\"nome\": \"caio\"}]" },
+            { name: "lista_vazia", input: "[[], \"idade\"]", expectedOutput: "[]" },
+            { name: "um_registro_continua", input: "[[{\"nome\": \"ana\", \"idade\": 31}], \"idade\"]", expectedOutput: "[{\"nome\": \"ana\", \"idade\": 31}]" },
+        ],
+        starterCode: `def ordenar_por(registros, coluna):
+    # ordenar por qualquer coluna, crescente e estavel.
+    # TODO: ordenar pela coluna
+    return registros`,
+    },
+    {
+        position: 7,
+        trackName: "Limpeza",
+        title: "Linhas sem buracos",
+        guide: [{"type": "text", "value": "Dado do mundo real tem buraco: campo None, campo vazio. A decisão do time é a mais simples e honesta: linha com qualquer buraco sai fora, porque média com valor inventado mente. Um dicionário expõe os valores com .values()."}, {"type": "lesson", "trail": "Dados para Produto", "module": 4, "lesson": 4, "note": "Qualidade dos dados decide o que a análise pode prometer; a aula trata exatamente o que fazer com dado faltante."}, {"type": "check", "ask": "Por que jogar a linha inteira fora, em vez de só ignorar o campo vazio?", "options": ["Porque linha pela metade mistura populações diferentes na mesma conta", "Porque economiza memória", "Porque campo vazio corrói os demais campos"], "answer": 0, "why": "Ignorar só o campo conta a pessoa em algumas métricas e não em outras; a mesma base passa a responder coisas diferentes. Sair da base mantém todas as contas sobre as mesmas pessoas."}],
+        hints: ["O teste de linha boa: nenhum valor é None e nenhum é string vazia.", "Zero NÃO é ausente: é um valor válido medido."],
+        description: "Tirar da base as linhas com campo faltante, mantendo as completas.",
+        points: 3,
+        entryPoint: "sem_ausentes",
+        criteria: [
+            "Linha com None em qualquer campo sai.",
+            "Linha com string vazia em qualquer campo sai.",
+            "Zero é valor válido e fica.",
+            "Linhas completas se mantêm na ordem original.",
+            "Lista vazia devolve lista vazia.",
+        ],
+        tests: [
+            { name: "tira_linha_com_none", input: "[[{\"a\": 1}, {\"a\": null}, {\"a\": 2}]]", expectedOutput: "[{\"a\": 1}, {\"a\": 2}]" },
+            { name: "tira_linha_com_vazio", input: "[[{\"a\": 1}, {\"a\": \"\"}]]", expectedOutput: "[{\"a\": 1}]" },
+            { name: "tudo_ok_mantem_tudo", input: "[[{\"a\": 1}, {\"a\": 2}]]", expectedOutput: "[{\"a\": 1}, {\"a\": 2}]" },
+            { name: "campo_zero_nao_e_ausente", input: "[[{\"a\": 0}, {\"a\": 1}]]", expectedOutput: "[{\"a\": 0}, {\"a\": 1}]" },
+            { name: "lista_vazia", input: "[[]]", expectedOutput: "[]" },
+        ],
+        starterCode: `def sem_ausentes(registros):
+    # Linha com None ou "" em qualquer campo nao entra.
+    # TODO: filtrar as linhas completas
+    return registros`,
+    },
+    {
+        position: 8,
+        trackName: "Duplicatas",
+        title: "Deduplicar a base",
+        guide: [{"type": "text", "value": "Importação dupla é clássico: o mesmo registro aparece duas vezes e o relatório conta gente demais. A regra da deduplicação: pra cada valor da chave, vale a PRIMEIRA ocorrência; as demais saem. Um set de vistos guarda quem já passou."}, {"type": "check", "ask": "Por que manter a primeira ocorrência e não a última?", "options": ["Porque preserva a ordem de chegada, um critério determinístico usado no resto do produto", "Porque a última costuma estar desatualizada", "Tanto faz, é sorteio"], "answer": 0, "why": "Manter a primeira é determinístico, preserva a ordem de chegada e é o mesmo contrato de outras partes do produto: quem viu primeiro, ficou."}],
+        hints: ["vistos = set() antes do laço; vistos.add(chave) depois de copiar a linha.", "A chave é o valor do campo pedido em cada registro."],
+        description: "Manter só a primeira ocorrência de cada valor da chave.",
+        points: 3,
+        entryPoint: "deduplicar",
+        criteria: [
+            "Chave repetida mantém a primeira ocorrência.",
+            "Linhas sem repetição ficam todas.",
+            "A ordem das mantidas é a original.",
+            "A chave pode ser qualquer valor, até None.",
+            "Lista vazia devolve lista vazia.",
+        ],
+        tests: [
+            { name: "mantem_a_primeira", input: "[[{\"id\": 1, \"email\": \"a@x.com\"}, {\"id\": 2, \"email\": \"a@x.com\"}, {\"id\": 3, \"email\": \"b@x.com\"}], \"email\"]", expectedOutput: "[{\"id\": 1, \"email\": \"a@x.com\"}, {\"id\": 3, \"email\": \"b@x.com\"}]" },
+            { name: "sem_duplicata_mantem_tudo", input: "[[{\"id\": 1}, {\"id\": 2}], \"id\"]", expectedOutput: "[{\"id\": 1}, {\"id\": 2}]" },
+            { name: "tres_da_mesma_chave", input: "[[{\"id\": 1, \"k\": \"x\"}, {\"id\": 2, \"k\": \"x\"}, {\"id\": 3, \"k\": \"x\"}], \"k\"]", expectedOutput: "[{\"id\": 1, \"k\": \"x\"}]" },
+            { name: "lista_vazia", input: "[[], \"id\"]", expectedOutput: "[]" },
+            { name: "chave_none_conta_como_valor", input: "[[{\"k\": null}, {\"k\": null}], \"k\"]", expectedOutput: "[{\"k\": null}]" },
+        ],
+        starterCode: `def deduplicar(registros, coluna):
+    # Manter so a primeira ocorrencia de cada valor da coluna.
+    # TODO: deduplicar pela chave
+    return registros`,
+    },
+    {
+        position: 9,
+        trackName: "Média",
+        title: "Média por grupo",
+        guide: [{"type": "text", "value": "A soma do agrupamento ganha um divisor: a média por grupo. Duas contas por chave, soma e quantidade, andam juntas no dicionário; no fim, soma dividido pela quantidade com round de uma casa, o contrato do relatório."}, {"type": "lesson", "trail": "Dados para Produto", "module": 1, "lesson": 4, "note": "Contadores, taxas e razões: a média por grupo é a razão entre dois contadores, o tema da aula."}],
+        hints: ["Guarde os pares de soma e quantidade por chave e divida no final.", "Ordem dos grupos: primeira aparição, como no agrupar e somar."],
+        description: "A média de uma coluna para cada valor do grupo, com uma casa decimal.",
+        points: 5,
+        entryPoint: "media_por_grupo",
+        criteria: [
+            "Cada grupo devolve a média da coluna.",
+            "A média vem com uma casa decimal.",
+            "A ordem dos grupos segue a primeira aparição.",
+            "Grupo com uma linha devolve o próprio valor.",
+            "Lista vazia devolve dicionário vazio.",
+        ],
+        tests: [
+            { name: "dois_grupos", input: "[[{\"time\": \"a\", \"pts\": 10}, {\"time\": \"a\", \"pts\": 20}, {\"time\": \"b\", \"pts\": 5}], \"time\", \"pts\"]", expectedOutput: "{\"a\": 15.0, \"b\": 5.0}" },
+            { name: "media_exata_uma_casa", input: "[[{\"time\": \"a\", \"pts\": 1}, {\"time\": \"a\", \"pts\": 2}], \"time\", \"pts\"]", expectedOutput: "{\"a\": 1.5}" },
+            { name: "um_grupo_so", input: "[[{\"time\": \"a\", \"pts\": 7}], \"time\", \"pts\"]", expectedOutput: "{\"a\": 7.0}" },
+            { name: "arredonda_para_baixo", input: "[[{\"time\": \"a\", \"pts\": 1}, {\"time\": \"a\", \"pts\": 1}, {\"time\": \"a\", \"pts\": 2}], \"time\", \"pts\"]", expectedOutput: "{\"a\": 1.3}" },
+            { name: "lista_vazia", input: "[[], \"time\", \"pts\"]", expectedOutput: "{}" },
+        ],
+        starterCode: `def media_por_grupo(registros, grupo, coluna):
+    # Media da coluna por valor do grupo, com uma casa decimal.
+    # TODO: somar, contar e dividir por grupo
+    return {}`,
+    },
+    {
+        position: 10,
+        trackName: "Tabela",
+        title: "Ler a tabela inteira",
+        guide: [{"type": "text", "value": "O fechamento do pipeline: texto CSV inteiro vira tabela de verdade. A primeira linha é o cabeçalho, que nomeia as colunas; as demais viram dicionários campo pra valor, com o valor já tipado pela função da task de tipos. Linha vazia no meio não existe pra gente."}, {"type": "lesson", "trail": "Dados para Produto", "module": 6, "lesson": 1, "note": "Da pergunta ao dado: toda tabela começa decidindo o que cada linha significa, o ponto de partida da aula."}, {"type": "code", "value": "header = linha0.split(\",\")\\nregistro = dict(zip(header, valores))"}],
+        hints: ["Filtre as linhas vazias antes de tudo: if linha.strip() != ''.", "Cada registro casa cabeçalho com valores: dict(zip(header, valores_tipados))."],
+        description: "O pipeline completo: CSV em texto vira lista de registros tipados.",
+        points: 5,
+        entryPoint: "ler_tabela",
+        criteria: [
+            "A primeira linha nomeia as colunas.",
+            "Cada linha restante vira um dicionário.",
+            "Os valores chegam tipados: int, float ou None.",
+            "Linha vazia no meio é ignorada.",
+            "Só cabeçalho, ou texto vazio, devolve lista vazia.",
+        ],
+        tests: [
+            { name: "duas_linhas_dois_campos", input: "[\"nome,idade\\nana,31\\nbia,22\"]", expectedOutput: "[{\"nome\": \"ana\", \"idade\": 31}, {\"nome\": \"bia\", \"idade\": 22}]" },
+            { name: "tipos_aplicados", input: "[\"a,b\\n1,2.5\\nx,y\"]", expectedOutput: "[{\"a\": 1, \"b\": 2.5}, {\"a\": \"x\", \"b\": \"y\"}]" },
+            { name: "linha_vazia_no_meio_ignorada", input: "[\"a,b\\n1,2\\n\\n3,4\"]", expectedOutput: "[{\"a\": 1, \"b\": 2}, {\"a\": 3, \"b\": 4}]" },
+            { name: "so_header_devolve_vazio", input: "[\"a,b\"]", expectedOutput: "[]" },
+            { name: "texto_vazio_devolve_vazio", input: "[\"\"]", expectedOutput: "[]" },
+        ],
+        starterCode: `def ler_tabela(texto):
+    # Primeira linha e o header; as demais viram dicts com valores tipados.
+    # TODO: montar a tabela inteira
+    return []`,
     },
 ];
 
