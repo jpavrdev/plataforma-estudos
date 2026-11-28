@@ -1,8 +1,10 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db.ts";
-import { sprints, sprintTasks, userSprintTasks, users } from "../../schema.ts";
+import { sprints, sprintTaskTests, sprintTasks, userSprintTasks, users } from "../../schema.ts";
 import { AppError } from "../errors/AppError.ts";
 import { XP_PER_SPRINT_POINT } from "../domain/xp.ts";
+import { runOnRunner } from "./runner.client.ts";
+import { outputMatches, returnMatches } from "../domain/challenge.ts";
 
 // The sprint game engine. Tasks are content; the student's progress lives in
 // user_sprint_tasks (a row per touched task, holding status and live code).
@@ -134,6 +136,7 @@ export async function taskDetail(userId: string, taskId: string) {
         .select()
         .from(userSprintTasks)
         .where(and(eq(userSprintTasks.userId, userId), eq(userSprintTasks.taskId, taskId)));
+    const tests = await findTests(taskId);
 
     return {
         id: task.id,
@@ -143,8 +146,9 @@ export async function taskDetail(userId: string, taskId: string) {
         description: task.description,
         points: task.points,
         tag: task.tag,
+        language: task.language,
         criteria: task.criteria,
-        tests: task.tests,
+        tests: tests.map((t) => ({ name: t.name })),
         starterCode: task.starterCode,
         // The student's live file, or the starter on first open.
         code: row?.code ?? task.starterCode,
@@ -161,6 +165,57 @@ export async function taskDetail(userId: string, taskId: string) {
                 .then((all) => all.length),
         },
     };
+}
+
+// Runs the student's code against the task's cases on the real runner. The
+// reply drives the test panel: each case says whether it passed and what came
+// out, so the screen can light the matching spec criterion.
+export async function runTask(userId: string, taskId: string, code: string) {
+    const task = await findTaskOrFail(taskId);
+    const tests = await findTests(taskId);
+    if (tests.length === 0) throw new AppError(400, "sprint.noTests");
+
+    await saveCode(userId, taskId, code);
+
+    const t0 = performance.now();
+    const runner = await runOnRunner(
+        task.language,
+        code,
+        tests.map((t) => t.input),
+        task.kind,
+        task.entryPoint,
+    );
+    const timeMs = Math.round(performance.now() - t0);
+    if (runner.compileOutput) {
+        return { compileError: runner.compileOutput, cases: [], timeMs, allPassed: false };
+    }
+
+    const matches = task.kind === "function" ? returnMatches : outputMatches;
+    const cases = tests.map((t, i) => {
+        const r = runner.results[i];
+        const got = r?.stdout ?? "";
+        return {
+            name: t.name,
+            expected: t.expectedOutput,
+            got,
+            stderr: r?.stderr ?? "",
+            passed: !!r && !r.timedOut && r.exitCode === 0 && matches(got, t.expectedOutput),
+        };
+    });
+    return {
+        compileError: null,
+        cases,
+        timeMs,
+        allPassed: cases.every((c) => c.passed),
+    };
+}
+
+async function findTests(taskId: string) {
+    return db
+        .select()
+        .from(sprintTaskTests)
+        .where(eq(sprintTaskTests.taskId, taskId))
+        .orderBy(asc(sprintTaskTests.position));
 }
 
 export async function saveCode(userId: string, taskId: string, code: string) {
@@ -215,6 +270,26 @@ export async function completeTask(userId: string, taskId: string) {
         .where(and(eq(userSprintTasks.userId, userId), eq(userSprintTasks.taskId, taskId)));
     if (row?.status === "done") throw new AppError(409, "sprint.alreadyDone");
     if (row?.status !== "doing") throw new AppError(409, "sprint.notDoing");
+
+    // The engine grades for real: only code that passes every case completes
+    // the task, whatever the screen thinks of the last run.
+    const code = row.code ?? task.starterCode;
+    const tests = await findTests(taskId);
+    const runner = await runOnRunner(
+        task.language,
+        code,
+        tests.map((t) => t.input),
+        task.kind,
+        task.entryPoint,
+    );
+    const matches = task.kind === "function" ? returnMatches : outputMatches;
+    const allPassed =
+        !runner.compileOutput &&
+        runner.results.every(
+            (r, i) =>
+                !!r && !r.timedOut && r.exitCode === 0 && matches(r.stdout ?? "", tests[i].expectedOutput),
+        );
+    if (!allPassed) throw new AppError(422, "sprint.testsNotPassing");
 
     const xpEarned = task.points * XP_PER_SPRINT_POINT;
     await db

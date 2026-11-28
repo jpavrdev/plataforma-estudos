@@ -488,6 +488,14 @@ export const MESSAGES = {
         en: "Pick up the task before completing it.",
     },
     "sprint.invalidCode": { "pt-BR": "Código inválido.", en: "Invalid code." },
+    "sprint.noTests": {
+        "pt-BR": "Essa task ainda não tem testes.",
+        en: "This task has no tests yet.",
+    },
+    "sprint.testsNotPassing": {
+        "pt-BR": "Os testes ainda não passam todos.",
+        en: "The tests do not all pass yet.",
+    },
     "interview.invalidLevel": { "pt-BR": "Nível inválido.", en: "Invalid level." },
 
     // ---------------------------------------------------------------- community
