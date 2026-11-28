@@ -280,14 +280,16 @@ export function TaskScreen({
         {/* Editor */}
         <section className="g-pane g-pane--editor g-enter" style={{ ['--d' as string]: '.1s' }} aria-label={t('projects.editorAria')}>
           <div className="g-tabs">
-            <button type="button" className="g-tab" aria-pressed="true">cadastro.py</button>
+            <button type="button" className="g-tab" aria-pressed="true">
+              {detail.trackName.toLowerCase().replace(/[^a-z0-9]/g, '')}.{detail.language === 'python' ? 'py' : detail.language}
+            </button>
             <span className="g-tabs__saved" data-state={saved ? 'saved' : 'editing'}>
               {saved ? t('projects.saved') : t('projects.editing')}
             </span>
           </div>
           <CodeEditor code={code} onChange={editCode} flagLine={flagLine} ariaLabel={t('projects.editorAria')} />
           <div className="g-editor__status">
-            <span>Python</span>
+            <span>{detail.language === 'python' ? 'Python' : detail.language.charAt(0).toUpperCase() + detail.language.slice(1)}</span>
             <span>{t('projects.editorHint')}</span>
           </div>
         </section>

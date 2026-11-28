@@ -27,6 +27,7 @@ export const challengeLanguage = pgEnum("challenge_language", [
     "python",
     "csharp",
     "java",
+    "go",
 ]);
 // stdin: aluno lê stdin e imprime stdout. function: aluno implementa uma função
 // (class Solution.entry) chamada com os argumentos do teste; compara-se o retorno.

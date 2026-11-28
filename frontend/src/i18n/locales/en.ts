@@ -898,6 +898,7 @@ export const en: typeof ptBR = {
     area_ml: 'ML ENGINEER',
     catalogProgress: '{{done}} of {{total}} tasks',
     catalogTasks: '{{total}} tasks',
+    langAria: 'Project language',
     catalogDone: 'sprint done',
     introAria: 'Projects introduction',
     bitWelcome:

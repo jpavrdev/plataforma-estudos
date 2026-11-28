@@ -899,6 +899,7 @@ export const ptBR = {
     area_ml: 'ML ENGINEER',
     catalogProgress: '{{done}} de {{total}} tasks',
     catalogTasks: '{{total}} tasks',
+    langAria: 'Linguagem do projeto',
     catalogDone: 'sprint concluída',
     introAria: 'Apresentação dos projetos',
     bitWelcome:

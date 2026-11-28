@@ -154,6 +154,27 @@
   color: var(--g-on-dark-muted);
 }
 .g-catalog__body { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; flex: 1; }
+/* Language twins of the same project */
+.g-catalog__langs { display: flex; gap: 6px; }
+.g-catalog__lang {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--g-line-soft);
+  background: var(--g-well);
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--g-muted);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.g-catalog__lang:hover { border-color: var(--g-lilac-line); }
+.g-catalog__lang[data-on='on'] {
+  background: var(--g-lilac);
+  border-color: var(--g-lilac-line);
+  color: var(--g-purple-text);
+}
 .g-catalog__meter { height: 6px; border-radius: 3px; background: var(--g-chip); overflow: hidden; }
 .g-catalog__meter-fill { height: 100%; border-radius: 3px; background: var(--g-violet-2); transition: width 0.4s var(--g-ease-fill); }
 .g-catalog__meter-fill.is-done { background: var(--g-ok); }

@@ -224,6 +224,9 @@ function SprintCatalog({
   userInitials: string;
 }) {
   const { t } = useTranslation();
+  // Projects come in language twins sharing one product; the card shows a
+  // chip per language and remembers the pick while the page lives.
+  const [langByProduct, setLangByProduct] = useState<Record<string, string>>({});
   // First visits get Bit explaining the tab on a dark hero; the choice is
   // kept per browser, like the access token.
   const [introSeen, setIntroSeen] = useState(true);
@@ -291,55 +294,79 @@ function SprintCatalog({
       )}
 
       <section className="g-catalog" aria-label={t('projects.catalogAria')}>
-        {entries.map((entry, i) => {
-          const pct = Math.round((entry.delivered / Math.max(1, entry.totalTasks)) * 100);
+        {entries.reduce<Array<{ product: string; variants: SprintCatalogEntry[] }>>((acc, entry) => {
+          const group = acc.find((g) => g.product === entry.product);
+          if (group) group.variants.push(entry);
+          else acc.push({ product: entry.product, variants: [entry] });
+          return acc;
+        }, []).map((group, i) => {
+          const picked =
+            group.variants.find((v) => v.language === langByProduct[group.product]) ??
+            group.variants.find((v) => v.delivered > 0) ??
+            group.variants[0];
+          const pct = Math.round((picked.delivered / Math.max(1, picked.totalTasks)) * 100);
           return (
-            <article className="g-catalog__card g-tile g-enter" style={{ ['--d' as string]: `${0.08 + i * 0.08}s` }} key={entry.id}>
-              <div className={`g-catalog__head g-catalog__head--${entry.area}`}>
-                <span className="g-catalog__head-area">{t(`projects.area_${entry.area}`)}</span>
+            <article className="g-catalog__card g-tile g-enter" style={{ ['--d' as string]: `${0.08 + i * 0.08}s` }} key={group.product}>
+              <div className={`g-catalog__head g-catalog__head--${picked.area}`}>
+                <span className="g-catalog__head-area">{t(`projects.area_${picked.area}`)}</span>
                 <span className="g-catalog__head-meta">
-                  {entry.language === 'python' ? 'PYTHON' : entry.language.toUpperCase()} · {t('projects.catalogTasks', { total: entry.totalTasks })}
+                  {t('projects.catalogTasks', { total: picked.totalTasks })}
                 </span>
               </div>
               <div className="g-catalog__body">
-                <h2 className="g-catalog__title">{entry.product}</h2>
-                <p className="g-catalog__summary">{entry.summary}</p>
-                {entry.recommendedTrail && (
+                {group.variants.length > 1 && (
+                  <div className="g-catalog__langs" role="group" aria-label={t('projects.langAria')}>
+                    {group.variants.map((v) => (
+                      <button
+                        type="button"
+                        className="g-catalog__lang"
+                        data-on={v.language === picked.language ? 'on' : 'off'}
+                        onClick={() => setLangByProduct((m) => ({ ...m, [group.product]: v.language }))}
+                        key={v.id}
+                      >
+                        {v.language.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <h2 className="g-catalog__title">{group.product}</h2>
+                <p className="g-catalog__summary">{picked.summary}</p>
+                {picked.recommendedTrail && (
                   <a
                     className="g-catalog__trail"
-                    href={`/trilhas/${entry.recommendedTrail.id}`}
+                    href={`/trilhas/${picked.recommendedTrail.id}`}
                     target="_blank"
                     rel="noreferrer"
                   >
                     <span className="g-label">{t('projects.recommendedLabel')}</span>
-                    <span className="g-catalog__trail-name">{entry.recommendedTrail.name}</span>
+                    <span className="g-catalog__trail-name">{picked.recommendedTrail.name}</span>
                   </a>
                 )}
                 <div className="g-catalog__meter" aria-hidden="true">
-                  <div className={`g-catalog__meter-fill${entry.over ? ' is-done' : ''}`} style={{ width: `${pct}%` }} />
+                  <div className={`g-catalog__meter-fill${picked.over ? ' is-done' : ''}`} style={{ width: `${pct}%` }} />
                 </div>
                 <div className="g-catalog__foot">
                   <span className="g-catalog__progress">
-                    {entry.over ? (
+                    {picked.over ? (
                       <>
                         <Check size={14} aria-hidden="true" />
                         <span>{t('projects.catalogDone')}</span>
                       </>
                     ) : (
                       <span>
-                        {t('projects.catalogProgress', { done: entry.delivered, total: entry.totalTasks })}
+                        {t('projects.catalogProgress', { done: picked.delivered, total: picked.totalTasks })}
                       </span>
                     )}
                   </span>
                   <button
                     type="button"
                     className="g-btn g-btn--primary g-catalog__cta"
-                    onClick={() => onChoose(entry.id)}
+                    onClick={() => onChoose(picked.id)}
                   >
                     <span>
-                      {entry.over
+                      {picked.over
                         ? t('projects.catalogReview')
-                        : entry.delivered > 0
+                        : picked.delivered > 0
                           ? t('projects.catalogContinue')
                           : t('projects.catalogStart')}
                     </span>
