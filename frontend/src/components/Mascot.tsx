@@ -8,10 +8,12 @@ export type MascotState = 'idle' | 'talking' | 'cheer';
 export function Mascot({
   state,
   pausing = false,
+  size = 104,
   label,
 }: {
   state: MascotState;
   pausing?: boolean;
+  size?: number;
   label: string;
 }) {
   const cls = [
@@ -24,7 +26,14 @@ export function Mascot({
     .join(' ');
 
   return (
-    <svg className={cls} viewBox="0 0 120 136" width="104" height="118" role="img" aria-label={label}>
+    <svg
+      className={cls}
+      viewBox="0 0 120 136"
+      width={size}
+      height={Math.round((size * 136) / 120)}
+      role="img"
+      aria-label={label}
+    >
       <ellipse className="m-shadow" cx="60" cy="129" rx="28" ry="4.5" />
       <g className="m-all">
         <rect className="m-foot" x="41" y="108" width="14" height="18" rx="7" />

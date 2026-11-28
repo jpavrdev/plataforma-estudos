@@ -19,7 +19,23 @@ export const CHEER_MS = 1000;
 // letter while talking, shows it whole while cheering, and stands by when
 // done. The bubble is born at its final size: the full line stays invisible
 // inside while the typed text renders over it, so nothing shifts mid-speech.
-export function BitGuide({ line, cheer, mascotLabel }: { line: string; cheer: boolean; mascotLabel: string }) {
+// The board renders him full size with his own entrance; the task screen
+// tucks a small, quiet version at the top of the specification.
+export function BitGuide({
+  line,
+  cheer,
+  mascotLabel,
+  mascotSize = 104,
+  enter = true,
+  enterDelay = '.16s',
+}: {
+  line: string;
+  cheer: boolean;
+  mascotLabel: string;
+  mascotSize?: number;
+  enter?: boolean;
+  enterDelay?: string;
+}) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
   const [typing, setTyping] = useState(false);
@@ -83,11 +99,11 @@ export function BitGuide({ line, cheer, mascotLabel }: { line: string; cheer: bo
   const state: MascotState = cheer ? 'cheer' : typing ? 'talking' : 'idle';
 
   return (
-    <div className="g-guide g-enter" style={{ ['--d' as string]: '.16s' }}>
-      <span className="g-guide__mascot">
-        <Mascot state={state} pausing={pausing && typing} label={mascotLabel} />
+    <div className={enter ? 'g-bit g-enter' : 'g-bit'} style={{ ['--d' as string]: enterDelay }}>
+      <span className="g-bit__mascot">
+        <Mascot state={state} pausing={pausing && typing} size={mascotSize} label={mascotLabel} />
       </span>
-      <div className="g-guide__body">
+      <div className="g-bit__body">
         <span className="g-who">BIT · {t('projects.roleGuide')}</span>
         <p className={`g-speech${bubbleTyping ? ' is-typing' : ''}`} aria-hidden="true">
           <span className="g-speech__full">{line}</span>

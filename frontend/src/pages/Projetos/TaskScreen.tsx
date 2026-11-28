@@ -10,6 +10,7 @@ import {
   type SprintTaskDetail,
   type SprintTaskView,
 } from '../../services/sprints';
+import { BitGuide } from './BitGuide';
 import { useCountdown } from './useCountdown';
 
 // The run reply animates one case at a time (T3/T4/T5), straight from the spec.
@@ -83,10 +84,10 @@ export function TaskScreen({
   const failed = !!lastRun && !lastRun.allPassed && !running && !lastRun.compileError;
   const compileError = lastRun?.compileError ?? null;
   const daviLine = allPassed
-    ? t('projects.daviPass')
+    ? t('projects.daviPass', { total })
     : failed
       ? t('projects.daviFail')
-      : t('projects.daviIdle');
+      : t('projects.daviIdle', { total });
   const perCaseMs = lastRun ? Math.max(1, Math.round(lastRun.timeMs / Math.max(1, total))) : 0;
 
   function editCode(next: string) {
@@ -197,15 +198,15 @@ export function TaskScreen({
       </div>
 
       <div className="g-task">
-        {/* Specification */}
+        {/* Specification. Bit delivers the PO's actual ask for this task. */}
         <section className="g-pane g-pane--spec g-tile g-enter" aria-labelledby="g-spec-h">
-          <div className="g-msg">
-            <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
-            <div className="g-msg__body">
-              <span className="g-who">LIA · {t('projects.rolePo')}</span>
-              <p className="g-bubble">{t('projects.poTaskAsk')}</p>
-            </div>
-          </div>
+          <BitGuide
+            line={t('projects.bitTaskAsk', { ask: detail.description })}
+            cheer={allPassed}
+            mascotLabel={t('projects.bitAria')}
+            mascotSize={64}
+            enter={false}
+          />
           <div className="g-pane__head">
             <span className="g-label">{t('projects.specLabel')}</span>
             <h2 id="g-spec-h">{t('projects.specTitle')}</h2>

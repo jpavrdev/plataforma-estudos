@@ -441,9 +441,9 @@
 
 /* ---------- mascot Bit (spec 4.6) ---------- */
 
-.g-guide { display: flex; align-items: center; gap: 14px; }
-.g-guide__mascot { flex: none; transform-origin: 50% 100%; animation: pop 0.5s var(--g-ease-spring) 0.3s backwards; } /* M1 */
-.g-guide__body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.g-bit { display: flex; align-items: center; gap: 14px; }
+.g-bit__mascot { flex: none; transform-origin: 50% 100%; animation: pop 0.5s var(--g-ease-spring) 0.3s backwards; } /* M1 */
+.g-bit__body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 
 /* M8 · the bubble is born at its final size: the full speech stays invisible
    inside while the typed text renders over it, so nothing shifts mid-type. */
@@ -645,6 +645,7 @@
 .g-guide__text { margin: 0; font-size: 14px; line-height: 1.55; color: var(--g-body); }
 .g-guide__code {
   margin: 0;
+  max-width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--g-dark);
