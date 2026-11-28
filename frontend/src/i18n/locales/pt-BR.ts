@@ -892,7 +892,16 @@ export const ptBR = {
   projects: {
     title: 'Projetos',
     subtitle:
-      'Entre num time de verdade: receba as tasks da sprint, implemente no editor e veja os testes passarem.',
+      'Entre num time de verdade: escolha o projeto, pegue as tasks da sprint e implemente até os testes passarem.',
+    catalogAria: 'Projetos disponíveis',
+    area_backend: 'BACKEND',
+    area_data: 'DATA ENGINEER',
+    area_ml: 'ML ENGINEER',
+    catalogProgress: '{{done}} de {{total}} tasks',
+    catalogDone: 'sprint concluída',
+    catalogStart: 'Entrar na sprint',
+    catalogContinue: 'Continuar',
+    catalogReview: 'Rever a sprint',
     teamAria: 'Seu time nesta sprint',
     rolePo: 'PO',
     roleReviewer: 'Revisor',

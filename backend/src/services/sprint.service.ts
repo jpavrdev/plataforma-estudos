@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db.ts";
 import { sprints, sprintTaskTests, sprintTasks, userSprintTasks, users } from "../../schema.ts";
 import { AppError } from "../errors/AppError.ts";
@@ -25,13 +25,57 @@ export type SprintTaskView = {
 
 export type RankEntry = { position: number; name: string; points: number; you: boolean };
 
-export async function currentSprint(userId: string) {
-    const [sprint] = await db
+// The catalog: every published project with the student's progress on it.
+// Choosing a project is also choosing its language and area.
+export async function listSprints(userId: string) {
+    const all = await db
         .select()
         .from(sprints)
         .where(eq(sprints.published, true))
-        .orderBy(asc(sprints.position))
-        .limit(1);
+        .orderBy(asc(sprints.position));
+    if (all.length === 0) return { sprints: [] };
+
+    const counts = await db
+        .select({
+            sprintId: sprintTasks.sprintId,
+            total: count(),
+            points: sql<number>`coalesce(sum(${sprintTasks.points}), 0)::int`,
+        })
+        .from(sprintTasks)
+        .groupBy(sprintTasks.sprintId);
+    const done = await db
+        .select({ sprintId: sprintTasks.sprintId, n: count() })
+        .from(userSprintTasks)
+        .innerJoin(sprintTasks, eq(sprintTasks.id, userSprintTasks.taskId))
+        .where(and(eq(userSprintTasks.userId, userId), eq(userSprintTasks.status, "done")))
+        .groupBy(sprintTasks.sprintId);
+    const bySprint = new Map(counts.map((c) => [c.sprintId, c]));
+    const doneBySprint = new Map(done.map((d) => [d.sprintId, Number(d.n)]));
+
+    return {
+        sprints: all.map((sprint) => {
+            const total = Number(bySprint.get(sprint.id)?.total ?? 0);
+            const delivered = doneBySprint.get(sprint.id) ?? 0;
+            return {
+                id: sprint.id,
+                slug: sprint.slug,
+                product: sprint.product,
+                summary: sprint.summary,
+                area: sprint.area,
+                language: sprint.language,
+                totalTasks: total,
+                delivered,
+                over: total > 0 && delivered === total,
+            };
+        }),
+    };
+}
+
+export async function sprintBoard(userId: string, sprintId: string) {
+    const [sprint] = await db
+        .select()
+        .from(sprints)
+        .where(and(eq(sprints.id, sprintId), eq(sprints.published, true)));
     if (!sprint) throw new AppError(404, "sprint.notFound");
 
     const tasks = await db
@@ -90,6 +134,8 @@ export async function currentSprint(userId: string) {
             number: sprint.position,
             product: sprint.product,
             summary: sprint.summary,
+            area: sprint.area,
+            language: sprint.language,
             endsAt: sprint.endsAt.toISOString(),
             totalTasks: tasks.length,
             totalPoints,

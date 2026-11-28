@@ -891,7 +891,16 @@ export const en: typeof ptBR = {
   projects: {
     title: 'Projects',
     subtitle:
-      'Join a real team: pick up sprint tasks, implement them in the editor and watch the tests pass.',
+      'Join a real team: pick a project, take the sprint tasks and implement them until the tests pass.',
+    catalogAria: 'Available projects',
+    area_backend: 'BACKEND',
+    area_data: 'DATA ENGINEER',
+    area_ml: 'ML ENGINEER',
+    catalogProgress: '{{done}} of {{total}} tasks',
+    catalogDone: 'sprint done',
+    catalogStart: 'Join the sprint',
+    catalogContinue: 'Continue',
+    catalogReview: 'Review the sprint',
     teamAria: 'Your team in this sprint',
     rolePo: 'PO',
     roleReviewer: 'Reviewer',

@@ -38,6 +38,13 @@ async function get(path: string, token?: string) {
     return { status: res.status, body: await res.json().catch(() => null) };
 }
 
+// The board route is per sprint; the test sprint is the only seeded one.
+async function getBoard(token: string) {
+    const catalog = await get("/sprints", token);
+    const id = catalog.body.sprints[0].id;
+    return get(`/sprints/${id}`, token);
+}
+
 async function post(path: string, token: string, body?: unknown) {
     const res = await fetch(`${server.base}${path}`, {
         method: "POST",
@@ -201,7 +208,8 @@ describe("sprint game", () => {
     test("the routes stay invisible without the feature flag", async () => {
         const { sprint } = await createSprint();
         const token = await createLoggedInUser();
-        assert.equal((await get("/sprints/current", token)).status, 404);
+        assert.equal((await get("/sprints", token)).status, 404);
+        assert.equal((await get(`/sprints/${sprint.id}`, token)).status, 404);
         assert.equal((await get(`/sprints/tasks/${sprint.id}`, token)).status, 404);
     });
 
@@ -210,7 +218,7 @@ describe("sprint game", () => {
         const token = await createLoggedInUser();
         await turnFlagOn(token);
 
-        const first = await get("/sprints/current", token);
+        const first = await getBoard(token);
         assert.equal(first.status, 200, JSON.stringify(first.body));
         assert.equal(first.body.sprint.totalTasks, 3);
         assert.equal(first.body.sprint.delivered, 0);
@@ -222,6 +230,30 @@ describe("sprint game", () => {
                 ["backlog", true],
             ],
         );
+    });
+
+    test("the catalog lists projects with the student's progress", async () => {
+        const { sprint, tasks } = await createSprint();
+        const token = await createLoggedInUser();
+        await turnFlagOn(token);
+
+        const before = await get("/sprints", token);
+        assert.equal(before.status, 200);
+        assert.equal(before.body.sprints.length, 1);
+        assert.equal(before.body.sprints[0].id, sprint.id);
+        assert.equal(before.body.sprints[0].area, "backend");
+        assert.equal(before.body.sprints[0].language, "python");
+        assert.equal(before.body.sprints[0].delivered, 0);
+
+        const restore = mockRunner();
+        await post(`/sprints/tasks/${tasks[0].id}/claim`, token);
+        await post(`/sprints/tasks/${tasks[0].id}/code`, token, { code: SOLUTION });
+        await post(`/sprints/tasks/${tasks[0].id}/complete`, token);
+
+        const after = await get("/sprints", token);
+        assert.equal(after.body.sprints[0].delivered, 1);
+        assert.equal(after.body.sprints[0].over, false);
+        restore();
     });
 
     test("run grades the code on the runner and reports each case", async () => {
@@ -265,7 +297,7 @@ describe("sprint game", () => {
 
         assert.equal((await post(`/sprints/tasks/${tasks[0].id}/complete`, token)).status, 409);
 
-        const board = await get("/sprints/current", token);
+        const board = await getBoard(token);
         assert.deepEqual(
             board.body.tasks.map((t: { status: string; locked: boolean }) => [t.status, t.locked]),
             [
@@ -303,7 +335,7 @@ describe("sprint game", () => {
             await post(`/sprints/tasks/${task.id}/complete`, token);
         }
 
-        const board = await get("/sprints/current", token);
+        const board = await getBoard(token);
         assert.equal(board.body.sprint.over, true);
         assert.equal(board.body.sprint.earned, 11);
         restore();

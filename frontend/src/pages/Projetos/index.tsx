@@ -5,7 +5,7 @@ import { MobileMenu } from '../../components/MobileMenu';
 import { Logo } from '../../components/Logo';
 import { UserMenu } from '../../components/UserMenu';
 import { ThemeToggle } from '../../components/ThemeToggle';
-import { Flame } from '../../components/Icons';
+import { Check, ChevronRight, Flame } from '../../components/Icons';
 import { useNavPrincipal } from '../../hooks/useNavPrincipal';
 import { useAuth, useFeature } from '../../contexts/AuthContext';
 import { useSeo } from '../../hooks/useSeo';
@@ -17,17 +17,19 @@ import { SprintEnd } from './SprintEnd';
 import {
   claimSprintTask,
   completeSprintTask,
-  fetchCurrentSprint,
+  fetchSprint,
+  fetchSprintCatalog,
   returnSprintTask,
+  type SprintCatalogEntry,
   type SprintData,
 } from '../../services/sprints';
 // The game stylesheet travels in this page's lazy chunk, not in the shared
 // bundle: the territory boundary is real, not just a folder convention.
 import '../../styles/game.css';
 
-// Territory of the sprint game. The engine behind /sprints serves the board;
-// screens hand work to each other: the board moves tasks, the task screen
-// delivers, the celebration completes. The "projetos-guiados" flag gates it.
+// Territory of the sprint game. The student picks a project from the catalog
+// (and with it the language and the area), then the board of that sprint; the
+// task screen delivers, the celebration completes. The flag gates it all.
 export function Projects() {
   const { t } = useTranslation();
   const { user: authUser } = useAuth();
@@ -35,6 +37,8 @@ export function Projects() {
   const enabled = useFeature('projetos-guiados');
   useSeo({ titulo: t('projects.title'), descricao: t('projects.subtitle') });
 
+  const [catalog, setCatalog] = useState<SprintCatalogEntry[] | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [data, setData] = useState<SprintData | null>(null);
   const [failed, setFailed] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
@@ -44,13 +48,19 @@ export function Projects() {
 
   const reload = useCallback(async () => {
     try {
-      setData(await fetchCurrentSprint());
+      if (selected) {
+        setData(await fetchSprint(selected));
+        setCatalog(null);
+      } else {
+        setCatalog(await fetchSprintCatalog());
+        setData(null);
+      }
       setFailed(false);
     } catch (err) {
-      console.error('Failed to load the current sprint.', err);
+      console.error('Failed to load the sprint game.', err);
       setFailed(true);
     }
-  }, []);
+  }, [selected]);
 
   useEffect(() => {
     reload();
@@ -62,6 +72,15 @@ export function Projects() {
   const doing = data?.tasks.find((tk) => tk.status === 'doing') ?? null;
   const celebrating = celebratingId ? data?.tasks.find((tk) => tk.id === celebratingId) ?? null : null;
   const nextTask = celebrating ? data?.tasks.find((tk) => tk.locked) ?? null : null;
+
+  function backToCatalog() {
+    setSelected(null);
+    setData(null);
+    setCatalog(null);
+    setForceBoard(false);
+    setCelebratingId(null);
+    setOpenTaskId(null);
+  }
 
   // The board choreographs the move locally; this applies it to the engine
   // state and persists it. On failure the reload brings the truth back.
@@ -126,52 +145,158 @@ export function Projects() {
         </header>
 
         <div className="g-root">
-          {data?.sprint.over && !forceBoard ? (
-            <SprintEnd
-              data={data}
-              userInitials={getInitials(displayName)}
-              onBackToProjects={() => setForceBoard(true)}
-            />
-          ) : celebrating && data ? (
-            <TaskDone
-              sprint={data.sprint}
-              task={celebrating}
-              nextTask={nextTask}
-              taskIndex={celebrating.position}
-              totalTasks={data.sprint.totalTasks}
-              onComplete={() => completeFromCelebration(celebrating.id)}
-            />
-          ) : openTaskId && doing ? (
-            <TaskScreen
-              taskId={doing.id}
-              deadline={data ? Date.parse(data.sprint.endsAt) : Date.now()}
-              taskMeta={data?.sprint ?? null}
-              previousTasks={
-                data?.tasks
-                  .filter((tk) => tk.status === 'done' && tk.position < doing.position)
-                  .slice(-2)
-                  .reverse() ?? []
-              }
-              onBack={() => setOpenTaskId(null)}
-              onDeliver={() => {
-                // Delivering leaves the editor: forgetting to clear this
-                // reopens the task screen as soon as the next task is picked.
-                setOpenTaskId(null);
-                setCelebratingId(doing.id);
-              }}
-            />
+          {selected && (data || failed) ? (
+            data?.sprint.over && !forceBoard ? (
+              <SprintEnd data={data} userInitials={getInitials(displayName)} onBackToProjects={backToCatalog} />
+            ) : celebrating && data ? (
+              <TaskDone
+                sprint={data.sprint}
+                task={celebrating}
+                nextTask={nextTask}
+                taskIndex={celebrating.position}
+                totalTasks={data.sprint.totalTasks}
+                onComplete={() => completeFromCelebration(celebrating.id)}
+              />
+            ) : openTaskId && doing ? (
+              <TaskScreen
+                taskId={doing.id}
+                deadline={data ? Date.parse(data.sprint.endsAt) : Date.now()}
+                taskMeta={data?.sprint ?? null}
+                previousTasks={
+                  data?.tasks
+                    .filter((tk) => tk.status === 'done' && tk.position < doing.position)
+                    .slice(-2)
+                    .reverse() ?? []
+                }
+                onBack={() => setOpenTaskId(null)}
+                onDeliver={() => {
+                  // Delivering leaves the editor: forgetting to clear this
+                  // reopens the task screen as soon as the next task is picked.
+                  setOpenTaskId(null);
+                  setCelebratingId(doing.id);
+                }}
+              />
+            ) : (
+              <SprintBoard
+                data={data}
+                failed={failed}
+                onRetry={reload}
+                onMove={moveTask}
+                onOpenTask={setOpenTaskId}
+                onBackToCatalog={backToCatalog}
+                userInitials={getInitials(displayName)}
+              />
+            )
           ) : (
-            <SprintBoard
-              data={data}
+            <SprintCatalog
+              entries={catalog}
               failed={failed}
               onRetry={reload}
-              onMove={moveTask}
-              onOpenTask={setOpenTaskId}
+              onChoose={setSelected}
               userInitials={getInitials(displayName)}
             />
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// The catalog: the student browses the projects and picks one, which also
+// picks the language and the area it lives in.
+function SprintCatalog({
+  entries,
+  failed,
+  onRetry,
+  onChoose,
+  userInitials,
+}: {
+  entries: SprintCatalogEntry[] | null;
+  failed: boolean;
+  onRetry: () => void;
+  onChoose: (sprintId: string) => void;
+  userInitials: string;
+}) {
+  const { t } = useTranslation();
+
+  if (!entries) {
+    return (
+      <div className="g-page">
+        <p className="g-loading">{failed ? t('projects.loadError') : t('common.loading')}</p>
+        {failed && (
+          <button type="button" className="g-btn g-btn--quiet" onClick={onRetry}>
+            {t('projects.retry')}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="g-page">
+      <div className="g-page-head g-enter">
+        <div className="g-page-head__text">
+          <h1>{t('projects.title')}</h1>
+          <p>{t('projects.subtitle')}</p>
+        </div>
+        <ul className="g-team" aria-label={t('projects.teamAria')}>
+          <li>
+            <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
+            <span className="g-team__who"><b>Lia</b><small>{t('projects.rolePo')}</small></span>
+          </li>
+          <li>
+            <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>
+            <span className="g-team__who"><b>Davi</b><small>{t('projects.roleReviewer')}</small></span>
+          </li>
+          <li>
+            <span className="g-avatar g-avatar--you" aria-hidden="true">{userInitials}</span>
+            <span className="g-team__who"><b>{t('projects.you')}</b><small>{t('projects.roleDev')}</small></span>
+          </li>
+        </ul>
+      </div>
+
+      <section className="g-catalog" aria-label={t('projects.catalogAria')}>
+        {entries.map((entry, i) => (
+          <article className="g-catalog__card g-tile g-enter" style={{ ['--d' as string]: `${0.08 + i * 0.08}s` }} key={entry.id}>
+            <div className="g-catalog__top">
+              <span className={`g-catalog__area g-catalog__area--${entry.area}`}>
+                {t(`projects.area_${entry.area}`)}
+              </span>
+              <span className="g-tag">{entry.language === 'python' ? 'PYTHON' : entry.language.toUpperCase()}</span>
+            </div>
+            <h2 className="g-catalog__title">{entry.product}</h2>
+            <p className="g-catalog__summary">{entry.summary}</p>
+            <div className="g-catalog__foot">
+              <span className="g-catalog__progress">
+                {entry.over ? (
+                  <>
+                    <Check size={14} aria-hidden="true" />
+                    <span>{t('projects.catalogDone')}</span>
+                  </>
+                ) : (
+                  <span>
+                    {t('projects.catalogProgress', { done: entry.delivered, total: entry.totalTasks })}
+                  </span>
+                )}
+              </span>
+              <button
+                type="button"
+                className="g-btn g-btn--primary g-catalog__cta"
+                onClick={() => onChoose(entry.id)}
+              >
+                <span>
+                  {entry.over
+                    ? t('projects.catalogReview')
+                    : entry.delivered > 0
+                      ? t('projects.catalogContinue')
+                      : t('projects.catalogStart')}
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        ))}
+      </section>
     </div>
   );
 }

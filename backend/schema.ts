@@ -1411,6 +1411,10 @@ export const sprints = pgTable("sprints", {
     slug: varchar("slug", { length: 80 }).notNull().unique(),
     product: varchar("product", { length: 120 }).notNull(),
     summary: text("summary").notNull(),
+    // The catalog is browsed by area (backend, data, ml...): the student picks
+    // a project, and with it the language it is written in.
+    area: varchar("area", { length: 20 }).notNull().default("backend"),
+    language: challengeLanguage("language").notNull().default("python"),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     position: integer("position").notNull().default(1),
     published: boolean("published").notNull().default(false),

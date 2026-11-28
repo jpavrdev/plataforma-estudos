@@ -17,12 +17,28 @@ export type SprintTaskView = {
 
 export type RankEntry = { position: number; name: string; points: number; you: boolean };
 
+export type SprintArea = 'backend' | 'data' | 'ml';
+
+export type SprintCatalogEntry = {
+  id: string;
+  slug: string;
+  product: string;
+  summary: string;
+  area: SprintArea;
+  language: string;
+  totalTasks: number;
+  delivered: number;
+  over: boolean;
+};
+
 export type SprintData = {
   sprint: {
     id: string;
     number: number;
     product: string;
     summary: string;
+    area: SprintArea;
+    language: string;
     endsAt: string;
     totalTasks: number;
     totalPoints: number;
@@ -64,8 +80,13 @@ export type SprintRunResult = {
   allPassed: boolean;
 };
 
-export async function fetchCurrentSprint(): Promise<SprintData> {
-  const { data } = await api.get<SprintData>('/sprints/current');
+export async function fetchSprintCatalog(): Promise<SprintCatalogEntry[]> {
+  const { data } = await api.get<{ sprints: SprintCatalogEntry[] }>('/sprints');
+  return data.sprints;
+}
+
+export async function fetchSprint(sprintId: string): Promise<SprintData> {
+  const { data } = await api.get<SprintData>(`/sprints/${sprintId}`);
   return data;
 }
 

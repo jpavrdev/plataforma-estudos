@@ -2,7 +2,8 @@ import { Router } from "express";
 import { authenticate } from "../middlewares/auth.ts";
 import { requireFeature } from "../middlewares/featureFlag.ts";
 import {
-    getCurrentSprint,
+    getSprints,
+    getSprintBoard,
     getSprintTask,
     postSprintCode,
     postRunTask,
@@ -17,7 +18,8 @@ const gate = [authenticate, requireFeature("projetos-guiados")] as const;
 
 const router = Router();
 
-router.get("/sprints/current", ...gate, getCurrentSprint);
+router.get("/sprints", ...gate, getSprints);
+router.get("/sprints/:sprintId", ...gate, getSprintBoard);
 router.get("/sprints/tasks/:taskId", ...gate, getSprintTask);
 router.post("/sprints/tasks/:taskId/code", ...gate, postSprintCode);
 router.post("/sprints/tasks/:taskId/run", ...gate, postRunTask);

@@ -30,6 +30,7 @@ export function SprintBoard({
   onRetry,
   onMove,
   onOpenTask,
+  onBackToCatalog,
   userInitials,
 }: {
   data: SprintData | null;
@@ -37,6 +38,7 @@ export function SprintBoard({
   onRetry: () => void;
   onMove: (taskId: string, to: 'doing' | 'backlog') => void;
   onOpenTask: (taskId: string) => void;
+  onBackToCatalog: () => void;
   userInitials: string;
 }) {
   const { t } = useTranslation();
@@ -93,8 +95,12 @@ export function SprintBoard({
     <div className="g-page">
       <div className="g-page-head g-enter">
         <div className="g-page-head__text">
-          <h1>{t('projects.title')}</h1>
-          <p>{t('projects.subtitle')}</p>
+          <button type="button" className="g-back-link" onClick={onBackToCatalog}>
+            <ChevronLeft size={14} aria-hidden="true" />
+            <span>{t('projects.title')}</span>
+          </button>
+          <h1>{data.sprint.product}</h1>
+          <p>{data.sprint.summary}</p>
         </div>
         <ul className="g-team" aria-label={t('projects.teamAria')}>
           <li>

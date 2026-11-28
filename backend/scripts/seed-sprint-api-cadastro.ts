@@ -280,6 +280,8 @@ async function seed() {
                 slug: SLUG,
                 product: "API de cadastro",
                 summary: "Um produto que cresce task por task: o que você entrega vira a base da próxima.",
+                area: "backend",
+                language: "python",
                 endsAt,
                 position: 1,
                 published: true,
@@ -294,6 +296,8 @@ async function seed() {
             .set({
                 product: "API de cadastro",
                 summary: "Um produto que cresce task por task: o que você entrega vira a base da próxima.",
+                area: "backend",
+                language: "python",
                 endsAt,
                 published: true,
             })

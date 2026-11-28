@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import {
-    currentSprint,
+    listSprints,
+    sprintBoard,
     taskDetail,
     saveCode,
     claimTask,
@@ -18,9 +19,23 @@ function taskId(req: Request): string {
     return id;
 }
 
-export const getCurrentSprint = async (req: Request, res: Response, next: NextFunction) => {
+function sprintId(req: Request): string {
+    const id = String(req.params.sprintId);
+    if (!UUID.test(id)) throw new AppError(404, "sprint.notFound");
+    return id;
+}
+
+export const getSprints = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        res.json(await currentSprint(req.userId!));
+        res.json(await listSprints(req.userId!));
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const getSprintBoard = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        res.json(await sprintBoard(req.userId!, sprintId(req)));
     } catch (err) {
         next(err);
     }

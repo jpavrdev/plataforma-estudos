@@ -72,6 +72,78 @@
 }
 .g-loading { margin: 0; padding: 24px 0; color: var(--g-muted); }
 
+/* ---------- project catalog ---------- */
+
+.g-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px -4px;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  color: var(--g-muted);
+  font-family: var(--font-code);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.g-back-link:hover { color: var(--g-purple-text); background: var(--g-well); }
+
+.g-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+.g-catalog__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  transition: transform 0.18s ease;
+}
+.g-catalog__card:hover { transform: translateY(-3px); }
+.g-catalog__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.g-catalog__area {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--g-chip);
+  color: var(--g-body);
+}
+.g-catalog__area--backend { background: var(--g-lilac); color: var(--g-purple-text); }
+.g-catalog__area--data { background: var(--g-ok-tint); color: var(--g-ok-text); border: 1.5px solid var(--g-ok-line); }
+.g-catalog__area--ml { background: #fbe8da; color: var(--g-bad-text); border: 1.5px solid var(--g-bad-line); }
+.g-catalog__title { margin: 0; font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+.g-catalog__summary { margin: 0; color: var(--g-body); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+.g-catalog__foot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--g-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.g-catalog__progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--g-muted);
+}
+.g-catalog__progress svg { color: var(--g-ok-text); }
+.g-catalog__cta { height: 40px; padding: 0 14px; font-size: 14px; }
+
 /* ---------- shared pieces ---------- */
 
 .g-who {
