@@ -155,6 +155,7 @@ export function Projects() {
                 nextTask={nextTask}
                 taskIndex={celebrating.position}
                 totalTasks={data.sprint.totalTasks}
+                ranking={data.ranking}
                 onComplete={() => completeFromCelebration(celebrating.id)}
               />
             ) : openTaskId && doing ? (

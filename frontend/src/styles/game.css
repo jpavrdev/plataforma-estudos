@@ -276,7 +276,7 @@
   font-size: 14px;
   line-height: 1.45;
   transform-origin: left top;
-  animation: bubble 0.34s var(--g-ease-spring) backwards;
+  animation: bubble 0.34s var(--g-ease-spring) var(--d, 0s) backwards;
 }
 .g-bubble--card {
   max-width: 760px;
@@ -1174,6 +1174,7 @@
 .g-rank-move__row span { font-family: var(--font-code); font-size: 12px; font-weight: 700; }
 .g-rank-move__row--you { position: relative; z-index: 1; background: var(--g-lilac); border-color: var(--g-lilac-line); font-weight: 600; animation-name: rankUp; }
 .g-rank-move__row--you span { color: var(--g-purple-text); }
+.g-rank-move--still .g-rank-move__row { animation: none; }
 .g-rank-gain { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--g-ok-text); animation: rise 0.5s var(--g-ease-out) 4.3s backwards; }
 
 /* ---------- screen 4 · sprint end ---------- */
@@ -1379,7 +1380,7 @@
   100% { transform: scale(1) rotate(0deg); }
 }
 /* C11 · ranking rows swap (40px row + 6px gap = one 46px step) */
-@keyframes rankUp { from { transform: translateY(92px); } to { transform: none; } }
+@keyframes rankUp { from { transform: translateY(var(--g-rise, 92px)); } to { transform: none; } }
 @keyframes rankDown { from { transform: translateY(-46px); } to { transform: none; } }
 
 /* F2 · brick dropping into the tower */

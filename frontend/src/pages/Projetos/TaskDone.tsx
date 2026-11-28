@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, ChevronUp, Lock, Unlock } from '../../components/Icons';
 import type { SprintData, SprintTaskView } from '../../services/sprints';
@@ -25,6 +25,7 @@ export function TaskDone({
   nextTask,
   taskIndex,
   totalTasks,
+  ranking,
   onComplete,
 }: {
   sprint: SprintData['sprint'];
@@ -32,6 +33,7 @@ export function TaskDone({
   nextTask: SprintTaskView | null;
   taskIndex: number;
   totalTasks: number;
+  ranking: SprintData['ranking'];
   onComplete: () => void;
 }) {
   const { t } = useTranslation();
@@ -45,6 +47,32 @@ export function TaskDone({
   const xpTotal = task.points * XP_PER_POINT;
   const levelNow = LEVEL_BASE + xp;
   const levelLeft = LEVEL_MAX - levelNow;
+
+  // C11 over real data: the board's ranking predates this delivery, so the
+  // fresh total decides how many rows above the student just got jumped.
+  const youRow = ranking.find((r) => r.you);
+  const basePoints = youRow?.points ?? 0;
+  const newPoints = basePoints + task.points;
+  const passed = youRow
+    ? ranking.filter((r) => r.position < youRow.position && r.points < newPoints)
+    : [];
+  const climbed = passed.length;
+  const shown = passed.slice(-2);
+  const context = climbed === 0 && youRow
+    ? ranking.filter((r) => r.position < youRow.position).slice(-1)
+    : [];
+  const rankLines =
+    climbed > 0
+      ? [
+          { key: 'you', name: t('projects.you'), pts: xp >= xpTotal ? newPoints : basePoints, pos: (youRow?.position ?? 1) - climbed, you: true },
+          ...shown.map((r) => ({ key: r.name, name: r.name, pts: r.points, pos: r.position + 1, you: false })),
+        ]
+      : [
+          ...context.map((r) => ({ key: r.name, name: r.name, pts: r.points, pos: r.position, you: false })),
+          ...(youRow
+            ? [{ key: 'you', name: t('projects.you'), pts: xp >= xpTotal ? newPoints : basePoints, pos: youRow.position, you: true }]
+            : []),
+        ];
 
   useEffect(() => {
     mainRef.current?.focus();
@@ -179,25 +207,30 @@ export function TaskDone({
           </button>
         </section>
 
-        {/* C11 · the ranking row climbs */}
+        {/* C11 · the ranking row climbs over the rows it just passed */}
         <section className="g-tile g-after__card g-enter" style={{ ['--d' as string]: '.74s' }} aria-label={t('projects.rankLabel')}>
           <div className="g-after__head">
             <span className="g-label">{t('projects.rankLabel')}</span>
-            <span className="g-rank-gain">
-              <ChevronUp size={14} aria-hidden="true" />
-              <span>{t('projects.rankGain', { n: 2 })}</span>
-            </span>
+            {climbed > 0 && (
+              <span className="g-rank-gain">
+                <ChevronUp size={14} aria-hidden="true" />
+                <span>{t('projects.rankGain', { n: climbed })}</span>
+              </span>
+            )}
           </div>
-          <div className={`g-rank-move${rankMoved ? ' is-moved' : ''}`}>
-            <span className="g-rank-move__pos">10º</span>
-            <div className="g-rank-move__row g-rank-move__row--you">
-              {t('projects.you')}
-              <span>{xp >= xpTotal ? sprint.earned + task.points : sprint.earned} pts</span>
-            </div>
-            <span className="g-rank-move__pos">11º</span>
-            <div className="g-rank-move__row">rafa_lima<span>10 pts</span></div>
-            <span className="g-rank-move__pos">12º</span>
-            <div className="g-rank-move__row">dani.codes<span>9 pts</span></div>
+          <div className={`g-rank-move${climbed === 0 ? ' g-rank-move--still' : ''}${rankMoved ? ' is-moved' : ''}`}>
+            {rankLines.map((line) => (
+              <Fragment key={line.key}>
+                <span className="g-rank-move__pos">{line.pos}º</span>
+                <div
+                  className={`g-rank-move__row${line.you ? ' g-rank-move__row--you' : ''}`}
+                  style={line.you ? { ['--g-rise' as string]: `${shown.length * 46}px` } : undefined}
+                >
+                  {line.name}
+                  <span>{line.pts} pts</span>
+                </div>
+              </Fragment>
+            ))}
           </div>
         </section>
       </div>
