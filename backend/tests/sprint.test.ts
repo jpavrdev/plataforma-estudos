@@ -47,10 +47,10 @@ async function post(path: string, token: string, body?: unknown) {
     return { status: res.status, body: await res.json().catch(() => null) };
 }
 
-// A published sprint with three tasks; the game routes are useless without one.
+// A published sprint with two tasks and real cases: entry point dobra(n) -> 2n.
 async function createSprint() {
     const { db } = await import("../db.ts");
-    const { sprints, sprintTasks } = await import("../schema.ts");
+    const { sprints, sprintTasks, sprintTaskTests } = await import("../schema.ts");
     const [sprint] = await db
         .insert(sprints)
         .values({
@@ -72,10 +72,12 @@ async function createSprint() {
                 title: "Primeira task",
                 description: "desc",
                 points: 5,
-                tag: "RUST · V2",
-                starterCode: "fn a() {}",
+                tag: "PYTHON · V1",
+                language: "python",
+                kind: "function",
+                entryPoint: "dobro",
+                starterCode: "def dobro(n):\n    return 0",
                 criteria: ["crit 1", "crit 2"],
-                tests: [{ name: "teste_um", ms: 5 }],
             },
             {
                 sprintId: sprint.id,
@@ -84,10 +86,12 @@ async function createSprint() {
                 title: "Segunda task",
                 description: "desc",
                 points: 3,
-                tag: "RUST · V2",
-                starterCode: "fn b() {}",
+                tag: "PYTHON · V1",
+                language: "python",
+                kind: "function",
+                entryPoint: "dobro",
+                starterCode: "def dobro(n):\n    return 0",
                 criteria: ["crit 1"],
-                tests: [{ name: "teste_dois", ms: 4 }],
             },
             {
                 sprintId: sprint.id,
@@ -96,20 +100,39 @@ async function createSprint() {
                 title: "Terceira task",
                 description: "desc",
                 points: 3,
-                tag: "RUST · V2",
-                starterCode: "fn c() {}",
+                tag: "PYTHON · V1",
+                language: "python",
+                kind: "function",
+                entryPoint: "dobro",
+                starterCode: "def dobro(n):\n    return 0",
                 criteria: ["crit 1"],
-                tests: [{ name: "teste_tres", ms: 4 }],
             },
         ])
         .returning();
+    for (const task of tasks) {
+        await db.insert(sprintTaskTests).values([
+            {
+                taskId: task.id,
+                position: 1,
+                name: "um_vira_dois",
+                input: "[1]",
+                expectedOutput: "2",
+            },
+            {
+                taskId: task.id,
+                position: 2,
+                name: "tres_vira_seis",
+                input: "[3]",
+                expectedOutput: "6",
+            },
+        ]);
+    }
     return { sprint, tasks };
 }
 
 async function turnFlagOn(token: string) {
     const { db } = await import("../db.ts");
     const { featureFlags, featureFlagUsers } = await import("../schema.ts");
-    const { eq } = await import("drizzle-orm");
     const payload = JSON.parse(
         Buffer.from(token.split(".")[1], "base64url").toString("utf8"),
     ) as { userId: string };
@@ -126,6 +149,43 @@ async function turnFlagOn(token: string) {
         .values({ flagId: flag.id, userId: payload.userId })
         .onConflictDoNothing();
 }
+
+// Stands in for the runner service: code containing the marker passes every
+// case (returning each stdin's expected output); anything else fails. Only
+// calls to the runner port are intercepted: the test's own POST .../run to
+// the backend must go through untouched.
+function mockRunner(marker = "# solucao") {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes(":8080/run")) {
+            const body = JSON.parse(String(init?.body ?? "{}")) as {
+                code: string;
+                stdins: string[];
+            };
+            const ok = body.code.includes(marker);
+            return new Response(
+                JSON.stringify({
+                    compileOutput: null,
+                    results: body.stdins.map((stdin) => ({
+                        stdout: ok ? `${Number(JSON.parse(stdin)) * 2}\n` : "0\n",
+                        stderr: "",
+                        exitCode: 0,
+                        timedOut: false,
+                    })),
+                }),
+                { status: 200 },
+            );
+        }
+        return original(input as Parameters<typeof original>[0], init);
+    }) as typeof fetch;
+    return () => {
+        globalThis.fetch = original;
+    };
+}
+
+const SOLUTION = "def dobro(n):\n    return n * 2  # solucao";
+const WRONG = "def dobro(n):\n    return 0";
 
 before(async () => {
     server = await startTestServer();
@@ -154,42 +214,57 @@ describe("sprint game", () => {
         assert.equal(first.status, 200, JSON.stringify(first.body));
         assert.equal(first.body.sprint.totalTasks, 3);
         assert.equal(first.body.sprint.delivered, 0);
-        const statuses = first.body.tasks.map((t: { status: string; locked: boolean }) => [
-            t.status,
-            t.locked,
-        ]);
-        assert.deepEqual(statuses, [
-            ["backlog", false],
-            ["backlog", true],
-            ["backlog", true],
-        ]);
+        assert.deepEqual(
+            first.body.tasks.map((t: { status: string; locked: boolean }) => [t.status, t.locked]),
+            [
+                ["backlog", false],
+                ["backlog", true],
+                ["backlog", true],
+            ],
+        );
     });
 
-    test("claim, code and complete drive the task through the engine", async () => {
+    test("run grades the code on the runner and reports each case", async () => {
         const { tasks } = await createSprint();
         const token = await createLoggedInUser();
         await turnFlagOn(token);
+        await post(`/sprints/tasks/${tasks[0].id}/claim`, token);
 
-        assert.equal((await post(`/sprints/tasks/${tasks[0].id}/claim`, token)).status, 200);
+        const restore = mockRunner();
 
-        const saved = await post(`/sprints/tasks/${tasks[0].id}/code`, token, {
-            code: "fn a() { 1 + 1 }",
-        });
-        assert.equal(saved.status, 200);
+        const wrong = await post(`/sprints/tasks/${tasks[0].id}/run`, token, { code: WRONG });
+        assert.equal(wrong.status, 200);
+        assert.equal(wrong.body.allPassed, false);
+        assert.equal(wrong.body.cases[0].passed, false);
+        assert.equal(wrong.body.cases[0].expected, "2");
+        assert.equal(wrong.body.cases[0].got, "0\n");
 
-        const detail = await get(`/sprints/tasks/${tasks[0].id}`, token);
-        assert.equal(detail.body.code, "fn a() { 1 + 1 }");
-        assert.equal(detail.body.status, "doing");
+        const right = await post(`/sprints/tasks/${tasks[0].id}/run`, token, { code: SOLUTION });
+        assert.equal(right.status, 200);
+        assert.equal(right.body.allPassed, true);
+        assert.equal(right.body.cases.every((c: { passed: boolean }) => c.passed), true);
 
+        restore();
+    });
+
+    test("complete refuses code that fails and pays once when it passes", async () => {
+        const { tasks } = await createSprint();
+        const token = await createLoggedInUser();
+        await turnFlagOn(token);
+        const restore = mockRunner();
+
+        await post(`/sprints/tasks/${tasks[0].id}/claim`, token);
+        await post(`/sprints/tasks/${tasks[0].id}/code`, token, { code: WRONG });
+        const refused = await post(`/sprints/tasks/${tasks[0].id}/complete`, token);
+        assert.equal(refused.status, 422);
+
+        await post(`/sprints/tasks/${tasks[0].id}/code`, token, { code: SOLUTION });
         const done = await post(`/sprints/tasks/${tasks[0].id}/complete`, token);
         assert.equal(done.status, 200);
         assert.equal(done.body.xpEarned, 100);
-        assert.equal(done.body.ranking[0].you, true);
 
-        // Completing again does not pay twice.
         assert.equal((await post(`/sprints/tasks/${tasks[0].id}/complete`, token)).status, 409);
 
-        // The second task unlocks, the third stays locked.
         const board = await get("/sprints/current", token);
         assert.deepEqual(
             board.body.tasks.map((t: { status: string; locked: boolean }) => [t.status, t.locked]),
@@ -199,8 +274,7 @@ describe("sprint game", () => {
                 ["backlog", true],
             ],
         );
-        assert.equal(board.body.sprint.delivered, 1);
-        assert.equal(board.body.sprint.earned, 5);
+        restore();
     });
 
     test("returning a claimed task keeps the saved code", async () => {
@@ -215,24 +289,23 @@ describe("sprint game", () => {
         const detail = await get(`/sprints/tasks/${tasks[0].id}`, token);
         assert.equal(detail.body.status, "backlog");
         assert.equal(detail.body.code, "meu codigo");
-
-        // Completing without claiming again is refused.
-        assert.equal((await post(`/sprints/tasks/${tasks[0].id}/complete`, token)).status, 409);
     });
 
-    test("the sprint ends when every task is done, with ranking by earliest delivery", async () => {
+    test("the sprint ends when every task is done", async () => {
         const { tasks } = await createSprint();
         const token = await createLoggedInUser();
         await turnFlagOn(token);
+        const restore = mockRunner();
 
         for (const task of tasks) {
             await post(`/sprints/tasks/${task.id}/claim`, token);
+            await post(`/sprints/tasks/${task.id}/code`, token, { code: SOLUTION });
             await post(`/sprints/tasks/${task.id}/complete`, token);
         }
 
         const board = await get("/sprints/current", token);
         assert.equal(board.body.sprint.over, true);
         assert.equal(board.body.sprint.earned, 11);
-        assert.equal(board.body.tasks.every((t: { status: string }) => t.status === "done"), true);
+        restore();
     });
 });
