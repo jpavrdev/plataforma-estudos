@@ -439,9 +439,89 @@
 .g-rank-mini .is-you .g-rank-mini__pos { color: var(--g-violet); }
 .g-rank-mini .is-you .g-rank-mini__name { font-weight: 600; }
 
-/* PO message */
-.g-po { display: flex; align-items: flex-start; gap: 12px; }
-.g-po__body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+/* ---------- mascot Bit (spec 4.6) ---------- */
+
+.g-guide { display: flex; align-items: center; gap: 14px; }
+.g-guide__mascot { flex: none; transform-origin: 50% 100%; animation: pop 0.5s var(--g-ease-spring) 0.3s backwards; } /* M1 */
+.g-guide__body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+
+/* M8 · the bubble is born at its final size: the full speech stays invisible
+   inside while the typed text renders over it, so nothing shifts mid-type. */
+.g-speech {
+  position: relative;
+  max-width: 660px;
+  padding: 11px 16px;
+  background: var(--g-card);
+  border: 1.5px solid var(--g-line);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 var(--g-line);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.g-speech::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  background: var(--g-card);
+  border-left: 1.5px solid var(--g-line);
+  border-bottom: 1.5px solid var(--g-line);
+  transform: rotate(45deg);
+}
+.g-speech__typed { position: absolute; inset: 11px 16px; display: none; }
+.g-speech.is-typing .g-speech__full { visibility: hidden; }
+.g-speech.is-typing .g-speech__typed { display: block; }
+.g-speech__typed::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 16px;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--g-purple);
+  animation: blink 1s linear infinite;
+}
+
+/* The mascot SVG: every part has its m-* class, all fills read game tokens.
+   States arrive as classes on the root and the CSS does the moving. */
+.g-mascot { display: block; overflow: visible; }
+.g-mascot * { transform-box: fill-box; }
+.g-mascot .m-shadow { fill: #cfc5ae; transform-origin: center; animation: mShadow 3.2s ease-in-out infinite; }
+.g-mascot .m-all { transform-origin: 50% 100%; animation: mFloat 3.2s ease-in-out infinite; } /* M2 */
+.g-mascot .m-foot { fill: var(--g-ink); }
+.g-mascot .m-arm { fill: var(--g-purple-edge); transition: transform 0.2s var(--g-ease-spring); }
+.g-mascot .m-arm--l { transform-origin: 100% 12%; }
+.g-mascot .m-arm--r { transform-origin: 0% 12%; }
+.g-mascot .m-edge { fill: var(--g-purple-edge); }
+.g-mascot .m-body { fill: var(--g-purple); }
+.g-mascot .m-face { fill: var(--g-on-dark); }
+.g-mascot .m-cheek { fill: var(--g-lia); }
+.g-mascot .m-eyes { transform-origin: center; animation: mBlink 4.2s linear infinite; } /* M3 */
+.g-mascot .m-eye { fill: var(--g-ink); }
+.g-mascot .m-glint { fill: #ffffff; }
+.g-mascot .m-eyes-happy { display: none; fill: none; stroke: var(--g-ink); stroke-width: 3.2; stroke-linecap: round; }
+.g-mascot .m-mouth { fill: var(--g-ink); transform-origin: 50% 0%; transform: scaleY(0.34); }
+.g-mascot .m-cap-base { fill: var(--g-dark-2); }
+.g-mascot .m-cap-top { fill: var(--g-ink); }
+.g-mascot .m-string { fill: none; stroke: var(--g-violet-2); stroke-width: 2.4; stroke-linecap: round; }
+.g-mascot .m-tuft { fill: var(--g-violet-2); }
+.g-mascot .m-drop { transform-box: view-box; transform-origin: 97px 27.5px; animation: mSway 3.2s ease-in-out infinite; } /* M4 */
+/* Talking (M5 mouth, M6 arm, M7 body); on a speech pause the mouth closes. */
+.g-mascot.is-talking .m-all { animation: mTalkBob 0.8s ease-in-out infinite; }
+.g-mascot.is-talking .m-mouth { animation: mTalk 0.4s steps(1, end) infinite; }
+.g-mascot.is-talking .m-arm--r { animation: mGesture 1.1s ease-in-out infinite; }
+.g-mascot.is-talking.is-pausing .m-mouth { animation: none; }
+/* Cheering (M9): two hops, arms up, happy eyes, mouth wide open. */
+.g-mascot.is-cheer .m-all { animation: mHop 0.5s var(--g-ease-out) 2; }
+.g-mascot.is-cheer .m-shadow { animation: mHopShadow 0.5s var(--g-ease-out) 2; }
+.g-mascot.is-cheer .m-arm--r { transform: rotate(-132deg); }
+.g-mascot.is-cheer .m-arm--l { transform: rotate(132deg); }
+.g-mascot.is-cheer .m-eyes { display: none; }
+.g-mascot.is-cheer .m-eyes-happy { display: block; }
+.g-mascot.is-cheer .m-mouth { transform: scaleY(1); }
+.g-mascot.is-cheer .m-drop { animation: mSwayBig 0.5s ease-in-out 2; }
 
 /* board */
 .g-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -1236,6 +1316,19 @@
 @keyframes scan { from { transform: translateX(-110%); } to { transform: translateX(350%); } }
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
 @keyframes nudgeBack { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
+
+/* Mascot Bit (spec 4.6): M2 idle float, M3 blink, M4 tassel sway, M5 talk,
+   M6 gesture, M7 talk bob, M9 cheer hop. */
+@keyframes mFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes mShadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.9); } }
+@keyframes mBlink { 0%, 91%, 100% { transform: scaleY(1); } 94%, 96% { transform: scaleY(0.1); } }
+@keyframes mSway { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-4deg); } }
+@keyframes mTalk { 0% { transform: scaleY(0.34); } 20% { transform: scaleY(1); } 45% { transform: scaleY(0.55); } 70% { transform: scaleY(0.9); } 85% { transform: scaleY(0.2); } }
+@keyframes mGesture { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(-46deg); } }
+@keyframes mTalkBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes mHop { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.06, 0.92); } 50% { transform: translateY(-14px) scale(0.97, 1.05); } 85% { transform: translateY(0) scale(1.05, 0.94); } }
+@keyframes mHopShadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.7); } }
+@keyframes mSwayBig { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(16deg); } 70% { transform: rotate(-12deg); } }
 
 /* T3 · test running */
 @keyframes spin { to { transform: rotate(360deg); } }

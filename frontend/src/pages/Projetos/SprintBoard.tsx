@@ -12,12 +12,11 @@ import {
 } from '../../components/Icons';
 import { miniRanking, trackStatus } from './sprintData';
 import { useCountdown } from './useCountdown';
+import { BitGuide, CHEER_MS } from './BitGuide';
 import type { SprintData, SprintTaskView } from '../../services/sprints';
 
 // Timing of the column-change choreography (Q8 -> Q9), straight from the spec.
 const MOVE_MS = 260;
-// How long the PO stays "typing" before her next line arrives (Q11).
-const PO_REPLY_MS = 1400;
 
 type MoveFx = { id: string; cls: 'g-drop-in' | 'g-drop-back' };
 
@@ -42,31 +41,48 @@ export function SprintBoard({
   userInitials: string;
 }) {
   const { t } = useTranslation();
-  const [poState, setPoState] = useState<'idle' | 'typing' | 'picked'>('idle');
+  const [bitPicked, setBitPicked] = useState(false);
+  const [bitCheer, setBitCheer] = useState(false);
   const [leavingId, setLeavingId] = useState<string | null>(null);
   const [moveFx, setMoveFx] = useState<MoveFx | null>(null);
   const timers = useRef<number[]>([]);
+  const sawData = useRef(false);
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 
-  // The engine persists the move; the choreography fires around it.
+  // Coming back to a board that already has a task in doing: the guide skips
+  // straight to the "open the editor" line instead of the intro.
+  useEffect(() => {
+    if (!data || sawData.current) return;
+    sawData.current = true;
+    if (data.tasks.some((tk) => tk.status === 'doing')) setBitPicked(true);
+  }, [data]);
+
+  // The engine persists the move; the choreography fires around it. Picking a
+  // task makes Bit cheer (Q11/M9) and only then type the next instruction.
   function moveTask(id: string, to: 'backlog' | 'doing') {
     const from = to === 'doing' ? 'backlog' : 'doing';
     const task = data?.tasks.find((tk) => tk.id === id);
     if (!task || task.status !== from || leavingId) return;
 
     setLeavingId(id);
-    if (to === 'doing') setPoState('typing');
+    if (to === 'doing') {
+      setBitCheer(true);
+      timers.current.push(
+        window.setTimeout(() => {
+          setBitCheer(false);
+          setBitPicked(true);
+        }, CHEER_MS),
+      );
+    } else {
+      setBitPicked(false);
+    }
     timers.current.push(
       window.setTimeout(() => {
         onMove(id, to);
         setLeavingId(null);
         setMoveFx({ id, cls: to === 'doing' ? 'g-drop-in' : 'g-drop-back' });
       }, MOVE_MS),
-      window.setTimeout(
-        () => setPoState(to === 'doing' ? 'picked' : 'idle'),
-        PO_REPLY_MS,
-      ),
       window.setTimeout(() => setMoveFx(null), MOVE_MS + 700),
     );
   }
@@ -120,21 +136,15 @@ export function SprintBoard({
 
       <SprintHud data={data} />
 
-      <div className="g-po g-enter" style={{ ['--d' as string]: '.16s' }}>
-        <span className="g-avatar g-avatar--lg g-avatar--lia" aria-hidden="true">L</span>
-        <div className="g-po__body" aria-live="polite">
-          <span className="g-who">LIA · {t('projects.rolePo')}</span>
-          {poState === 'typing' ? (
-            <p className="g-bubble g-bubble--card g-bubble--typing" aria-label={t('projects.poTyping')}>
-              <span className="g-dots" aria-hidden="true"><span /><span /><span /></span>
-            </p>
-          ) : (
-            <p className="g-bubble g-bubble--card" key={poState}>
-              {poState === 'picked' ? t('projects.poPicked') : t('projects.poIdle')}
-            </p>
-          )}
-        </div>
-      </div>
+      <BitGuide
+        line={
+          bitPicked
+            ? t('projects.bitPicked')
+            : t('projects.bitIntro', { count: data.tasks.filter((tk) => tk.status === 'backlog').length })
+        }
+        cheer={bitCheer}
+        mascotLabel={t('projects.bitAria')}
+      />
 
       <section className="g-board" aria-label={t('projects.boardAria')}>
         {columns.map((col, i) => {
