@@ -102,6 +102,10 @@
 .g-intro { padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }
 .g-intro__cta { align-self: flex-end; }
 .g-intro .g-bit__body { max-width: 720px; }
+/* The dark panel paints its text cream; the bubble and its label need their
+   own colors or the speech turns white on white. */
+.g-intro .g-who { color: var(--g-on-dark-muted); }
+.g-intro .g-speech { color: var(--g-ink); }
 
 /* The game's light tile: cards, stats and side panels sit on it */
 .g-tile {
