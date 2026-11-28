@@ -964,6 +964,8 @@ export const en: typeof ptBR = {
     specLabel: 'SPECIFICATION',
     specTitle: 'What needs to work',
     guideLabel: 'HOW TO START',
+    checkLabel: 'CHECK YOUR REASONING',
+    checkAria: 'Check question before coding',
     hintsLabel: 'STUCK?',
     hintAsk: 'Ask for a hint ({{left}})',
     fromPreviousLabel: 'YOU START FROM WHAT YOU DELIVERED',

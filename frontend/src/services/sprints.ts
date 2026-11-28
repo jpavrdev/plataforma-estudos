@@ -50,6 +50,12 @@ export type SprintData = {
   ranking: RankEntry[];
 };
 
+// The teaching layer travels as blocks: prose, a code sample, or a checkpoint
+// question the student answers before coding (with its explanation).
+export type GuideBlock =
+  | { type: 'text' | 'code'; value: string }
+  | { type: 'check'; ask: string; options: string[]; answer: number; why: string };
+
 export type SprintTaskDetail = {
   id: string;
   position: number;
@@ -60,7 +66,7 @@ export type SprintTaskDetail = {
   tag: string;
   language: string;
   criteria: string[];
-  guide: { type: 'text' | 'code'; value: string }[];
+  guide: GuideBlock[];
   hints: string[];
   tests: { name: string }[];
   starterCode: string;

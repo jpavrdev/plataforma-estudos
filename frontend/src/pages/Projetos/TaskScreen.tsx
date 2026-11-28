@@ -5,6 +5,7 @@ import {
   fetchSprintTask,
   runSprintTask,
   saveSprintCode,
+  type GuideBlock,
   type SprintData,
   type SprintRunResult,
   type SprintTaskDetail,
@@ -224,6 +225,8 @@ export function TaskScreen({
                 {detail.guide.map((block, i) =>
                   block.type === 'code' ? (
                     <pre className="g-guide__code" key={i}>{block.value}</pre>
+                  ) : block.type === 'check' ? (
+                    <GuideCheck block={block} key={i} />
                   ) : (
                     <p className="g-guide__text" key={i}>{block.value}</p>
                   ),
@@ -352,6 +355,45 @@ export function TaskScreen({
         </section>
       </div>
     </main>
+  );
+}
+
+// Checkpoint question inside the guide: qualitative, answered before coding.
+// Wrong picks stay flagged and the student keeps trying; the right pick
+// reveals the explanation. Nothing here gates the task or pays XP: it exists
+// so passing the tests is not the same as copying the hint.
+function GuideCheck({ block }: { block: Extract<GuideBlock, { type: 'check' }> }) {
+  const { t } = useTranslation();
+  const [wrongs, setWrongs] = useState<number[]>([]);
+  const [right, setRight] = useState(false);
+
+  function pick(i: number) {
+    if (right || wrongs.includes(i)) return;
+    if (i === block.answer) setRight(true);
+    else setWrongs((list) => [...list, i]);
+  }
+
+  return (
+    <div className="g-check" aria-label={t('projects.checkAria')}>
+      <span className="g-label">{t('projects.checkLabel')}</span>
+      <p className="g-check__ask">{block.ask}</p>
+      <div className="g-check__opts">
+        {block.options.map((opt, i) => (
+          <button
+            type="button"
+            className="g-check__opt"
+            data-state={right && i === block.answer ? 'right' : wrongs.includes(i) ? 'wrong' : 'idle'}
+            onClick={() => pick(i)}
+            key={i}
+          >
+            <span>{opt}</span>
+          </button>
+        ))}
+      </div>
+      {right && (
+        <p className="g-check__why g-bubble g-pop" role="status">{block.why}</p>
+      )}
+    </div>
   );
 }
 

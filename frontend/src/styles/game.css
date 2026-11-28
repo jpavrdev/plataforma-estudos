@@ -643,6 +643,48 @@
 .g-guide[open] summary svg { transform: rotate(180deg); }
 .g-guide__body { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 .g-guide__text { margin: 0; font-size: 14px; line-height: 1.55; color: var(--g-body); }
+/* Checkpoint inside the guide: qualitative question answered before coding */
+.g-check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--g-well);
+  border: 1.5px dashed var(--g-line-dash);
+}
+.g-check__ask { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
+.g-check__opts { display: flex; flex-direction: column; gap: 6px; }
+.g-check__opt {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--g-line-soft);
+  background: var(--g-card);
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--g-ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.g-check__opt:hover { border-color: var(--g-lilac-line); }
+.g-check__opt[data-state='right'] {
+  background: var(--g-ok-tint);
+  border-color: var(--g-ok-line);
+  color: var(--g-ok-text);
+  font-weight: 600;
+  cursor: default;
+}
+.g-check__opt[data-state='wrong'] {
+  background: var(--g-bad-tint);
+  border-color: var(--g-bad-line);
+  color: var(--g-bad-text);
+  text-decoration: line-through;
+  cursor: default;
+}
+.g-check__why { margin: 0; font-size: 13.5px; line-height: 1.5; }
 .g-guide__code {
   margin: 0;
   max-width: 100%;

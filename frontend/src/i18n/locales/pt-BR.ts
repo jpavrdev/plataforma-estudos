@@ -965,6 +965,8 @@ export const ptBR = {
     specLabel: 'ESPECIFICAÇÃO',
     specTitle: 'O que precisa funcionar',
     guideLabel: 'COMO COMEÇAR',
+    checkLabel: 'CONFIRA O RACIOCÍNIO',
+    checkAria: 'Pergunta de conferência antes de codar',
     hintsLabel: 'EMPACOU?',
     hintAsk: 'Pedir uma dica ({{left}})',
     fromPreviousLabel: 'VOCÊ PARTE DO QUE JÁ ENTREGOU',

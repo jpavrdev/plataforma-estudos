@@ -15,6 +15,9 @@ const AREA = "ml";
 const END_MS = (3 * 24 + 6) * 3_600_000;
 
 type SeedTest = { name: string; input: string; expectedOutput: string };
+type SeedGuideBlock =
+    | { type: "text" | "code"; value: string }
+    | { type: "check"; ask: string; options: string[]; answer: number; why: string };
 type SeedTask = {
     position: number;
     trackName: string;
@@ -24,7 +27,7 @@ type SeedTask = {
     entryPoint: string;
     starterCode: string;
     criteria: string[];
-    guide: { type: "text" | "code"; value: string }[];
+    guide: SeedGuideBlock[];
     hints: string[];
     tests: SeedTest[];
 };
@@ -63,7 +66,7 @@ const TASKS: SeedTask[] = [
         trackName: "Vocabulário",
         title: "Montar o vocabulário",
         guide: [{"type": "text", "value": "O vocabulário é a lista de tokens que o modelo conhece, sem repetição e em ordem. set() remove as repetições e sorted() devolve a lista ordenada."}, {"type": "code", "value": "sorted(set([\"a\", \"b\", \"a\"]))   # [\"a\", \"b\"]"}],
-        hints: ["Maiúscula e minúscula são tokens diferentes: não normalize nada aqui.", "sorted(set(tokens)) numa linha resolve."],
+        hints: ["Maiúscula e minúscula são tokens diferentes: não normalize nada aqui.", "Duas funções resolvem: uma tira as repetições, a outra ordena o resultado."],
         description: "A lista de tokens distintos que o modelo conhece, em ordem alfabética.",
         points: 3,
         entryPoint: "vocabulario",
@@ -134,7 +137,7 @@ const TASKS: SeedTask[] = [
         position: 4,
         trackName: "Probabilidade",
         title: "Suavizar com Laplace",
-        guide: [{"type": "text", "value": "Laplace resolve o problema do par nunca visto: em vez de probabilidade zero, soma 1 em tudo. P = (contagem do par + 1) / (total do contexto + V), onde V é o tamanho do vocabulário do modelo: todos os tokens que aparecem como chave de fora OU de dentro."}, {"type": "code", "value": "# modelo {\"a\": {\"b\": 3}}: V = {a, b} = 2\n# P(b|a) = (3 + 1) / (3 + 2) = 0.8"}],
+        guide: [{"type": "text", "value": "Antes da fórmula, o problema: dividir contagens é frágil. Um par que nunca apareceu daria probabilidade zero, e zero estraga qualquer conta, porque o modelo ficaria proibido de dizer algo novo. Somar 1 em todas as contagens resolve: cada par do vocabulário ganha uma fatia mínima. É a suavização de Laplace."}, {"type": "text", "value": "P = (contagem do par + 1) / (total do contexto + V), onde V é o tamanho do vocabulário do modelo: todos os tokens que aparecem como chave de fora OU de dentro."}, {"type": "code", "value": "# modelo {\"a\": {\"b\": 3}}: V = {a, b} = 2\n# P(b|a) = (3 + 1) / (3 + 2) = 0.8"}, {"type": "check", "ask": "Por que somar 1 em todas as contagens, e não só nas que estão em zero?", "options": ["Para o resultado da divisão ficar sempre maior que 1", "Para que um par nunca visto ainda tenha chance de sair", "Para compensar textos muito curtos"], "answer": 1, "why": "Somar em tudo mantém a ordem relativa dos pares vistos e dá a todos, inclusive os nunca vistos, uma fatia mínima: o modelo nunca diz nunca."}],
         hints: ["Monte o vocabulário juntando as chaves de fora com todas as de dentro: comece com set(modelo) e atualize com cada destinos.", "destinos = modelo.get(ctx, {}) dá as contagens do contexto (vazio se não existe) e total = sum(destinos.values())."],
         description: "P(tok depois de ctx) com suavização de Laplace, pra o modelo nunca dizer zero.",
         points: 5,
@@ -190,7 +193,7 @@ const TASKS: SeedTask[] = [
         position: 5,
         trackName: "Geração",
         title: "Gerar texto",
-        guide: [{"type": "text", "value": "Geração é sortear o próximo token olhando as contagens do contexto atual. random.Random(seed) cria um sorteio reproduzível: a mesma seed sorteia sempre a mesma coisa. .choices(tokens, weights=pesos)[0] sorteia um item ponderado, na ordem em que os tokens aparecem no contexto."}, {"type": "code", "value": "r = random.Random(7)\nr.choices([\"b\", \"c\"], weights=[2, 1])[0]\n# sorteio ponderado: b tem peso 2, c tem peso 1"}],
+        guide: [{"type": "text", "value": "Geração é sortear o próximo token olhando as contagens do contexto atual. random.Random(seed) cria um sorteio reproduzível: a mesma seed sorteia sempre a mesma coisa. .choices(tokens, weights=pesos)[0] sorteia um item ponderado, na ordem em que os tokens aparecem no contexto."}, {"type": "code", "value": "r = random.Random(7)\nr.choices([\"b\", \"c\"], weights=[2, 1])[0]\n# sorteio ponderado: b tem peso 2, c tem peso 1"}, {"type": "check", "ask": "No sorteio do próximo token, um token com peso 6 contra outro com peso 2: o que acontece?", "options": ["O de peso 6 sempre sai", "Os dois podem sair, mas o de peso 6 sai cerca de três vezes mais", "Os dois saem em partes iguais"], "answer": 1, "why": "O sorteio é ponderado: o peso define a chance relativa. 6 contra 2 é o triplo de chance, não certeza. É isso que dá variedade ao texto gerado."}],
         hints: ["A cada passo: opcoes = modelo.get(ctx, {}); sem opções, break (beco sem saída).", "O token sorteado entra na saída e vira o próximo contexto. Liste tokens e pesos na ordem do dict: list(opcoes.keys()) e list(opcoes.values())."],
         description: "A SLM fala: sorteia o próximo token pelos pesos do modelo, com seed fixa.",
         points: 5,
