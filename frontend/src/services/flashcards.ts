@@ -128,12 +128,19 @@ export async function contarRevisaoDaTrilha(trailId: string) {
   return data.total;
 }
 
+const FALLBACK_CARDS_FILENAME = 'flashcards.csv';
+
+function filenameFromDisposition(disposition: unknown) {
+  if (typeof disposition !== 'string') return FALLBACK_CARDS_FILENAME;
+  return /filename="([^"]+)"/.exec(disposition)?.[1] ?? FALLBACK_CARDS_FILENAME;
+}
+
 export async function downloadTrailCards(trailId: string) {
-  const { data } = await api.get<Blob>(`/flashcards/trilha/${trailId}`, {
+  const { data, headers } = await api.get<Blob>(`/flashcards/trilha/${trailId}`, {
     responseType: 'blob',
-    params: { formato: 'csv' },
+    params: { format: 'csv' },
   });
-  return data;
+  return { blob: data, filename: filenameFromDisposition(headers['content-disposition']) };
 }
 
 export async function reportarCartao(id: string, origem: Cartao['origem'], comentario?: string) {

@@ -71,12 +71,7 @@ async function buildTrail() {
     return { trail, late };
 }
 
-async function exportCsv(
-    trailId: string,
-    token?: string,
-    query = "?formato=csv",
-    locale = "pt-BR",
-) {
+async function exportCsv(trailId: string, token?: string, query = "?format=csv", locale = "pt-BR") {
     const headers: Record<string, string> = { "X-Locale": locale };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${server.base}/flashcards/trilha/${trailId}${query}`, { headers });
@@ -122,6 +117,19 @@ describe("exporting a trail's flashcards", () => {
         );
     });
 
+    test("exposes the file name to a front end served from another origin", async () => {
+        const token = await createSignedInUser();
+        const { trail } = await buildTrail();
+
+        const res = await fetch(`${server.base}/flashcards/trilha/${trail.id}?format=csv`, {
+            headers: { Authorization: `Bearer ${token}`, Origin: "http://localhost:5173" },
+        });
+        await res.arrayBuffer();
+
+        assert.equal(res.status, 200);
+        assert.match(res.headers.get("access-control-expose-headers") ?? "", /Content-Disposition/);
+    });
+
     test("does not require any progress in the trail", async () => {
         const token = await createSignedInUser();
         const { trail } = await buildTrail();
@@ -147,7 +155,7 @@ describe("exporting a trail's flashcards", () => {
             .insert(lessonTranslations)
             .values({ lessonId: late.id, locale: "en", title: "Functions" });
 
-        const res = await exportCsv(trail.id, token, "?formato=csv", "en");
+        const res = await exportCsv(trail.id, token, "?format=csv", "en");
 
         assert.equal(res.status, 200);
         assert.equal(res.fileName, "programming-logic-flashcards.csv");
@@ -173,7 +181,7 @@ describe("exporting a trail's flashcards", () => {
         const token = await createSignedInUser();
         const { trail } = await buildTrail();
 
-        const res = await exportCsv(trail.id, token, "?formato=pdf");
+        const res = await exportCsv(trail.id, token, "?format=pdf");
 
         assert.equal(res.status, 400);
     });

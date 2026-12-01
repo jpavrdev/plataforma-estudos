@@ -80,7 +80,7 @@ export const getWeakPoints = async (req: Request, res: Response, next: NextFunct
 
 export const getTrailReview = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const format = req.query.formato;
+        const format = req.query.format;
         if (format === undefined) {
             res.json(await trailReview(String(req.params.trailId)));
             return;

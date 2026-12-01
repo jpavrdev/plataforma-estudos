@@ -150,14 +150,6 @@ function duracao(ms: number) {
   return resto ? `${h}h${String(resto).padStart(2, '0')}` : `${h}h`;
 }
 
-const csvFileName = (name: string) =>
-  name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'area';
-
 export function Revisao() {
   const { user: authUser } = useAuth();
   const { t, i18n } = useTranslation();
@@ -410,15 +402,15 @@ export function Revisao() {
     setVazio(false);
   }
 
-  async function exportArea(trailId: string, areaName: string) {
+  async function exportArea(trailId: string) {
     setExportingArea(trailId);
     setExportAreaFailed(false);
     try {
-      const blob = await downloadTrailCards(trailId);
+      const { blob, filename } = await downloadTrailCards(trailId);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${csvFileName(areaName)}-flashcards.csv`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -979,7 +971,7 @@ export function Revisao() {
                       <button
                         type="button"
                         className="rev-area__export"
-                        onClick={() => exportArea(area.id, area.nome)}
+                        onClick={() => exportArea(area.id)}
                         disabled={exportingArea === area.id}
                         aria-label={t('revisao.exportArea', { area: area.nome })}
                         title={t('revisao.exportArea', { area: area.nome })}
