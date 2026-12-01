@@ -519,6 +519,48 @@
       "when": 1795612988384,
       "tag": "0073_user_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795798617262,
+      "tag": "0074_sprints",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795808837768,
+      "tag": "0075_exotic_dust",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1795876828607,
+      "tag": "0076_zippy_robbie_robertson",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795877788022,
+      "tag": "0077_dazzling_iron_patriot",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795888957236,
+      "tag": "0078_lean_black_bird",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1795895718604,
+      "tag": "0079_luxuriant_vapor",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,7 @@ export const challengeLanguage = pgEnum("challenge_language", [
     "python",
     "csharp",
     "java",
+    "go",
 ]);
 // stdin: aluno lê stdin e imprime stdout. function: aluno implementa uma função
 // (class Solution.entry) chamada com os argumentos do teste; compara-se o retorno.
@@ -1392,5 +1393,123 @@ export const optionTranslations = pgTable(
     (table) => [
         primaryKey({ columns: [table.optionId, table.locale] }),
         index("option_translations_option_id_idx").on(table.optionId),
+    ],
+);
+
+// ===================== SPRINT GAME =====================
+// The Projects tab game: a fictional team, a sprint of tasks and the student
+// implementing them. Sprints and tasks are content; user_sprint_tasks holds
+// each student's progress (status and the live code file).
+
+export const userSprintTaskStatus = pgEnum("user_sprint_task_status", [
+    "backlog",
+    "doing",
+    "done",
+]);
+
+// Guide blocks of a sprint task: prose, a code sample, a checkpoint question
+// and a pointer to the trail lesson that teaches the concept (resolved to
+// real ids on read, so content stays id-free and portable).
+export type SprintGuideBlock =
+    | { type: "text" | "code"; value: string }
+    | { type: "check"; ask: string; options: string[]; answer: number; why: string }
+    | { type: "lesson"; trail: string; module: number; lesson: number; note: string };
+
+export const sprints = pgTable("sprints", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: varchar("slug", { length: 80 }).notNull().unique(),
+    product: varchar("product", { length: 120 }).notNull(),
+    summary: text("summary").notNull(),
+    // The catalog is browsed by area (backend, data, ml...): the student picks
+    // a project, and with it the language it is written in.
+    area: varchar("area", { length: 20 }).notNull().default("backend"),
+    language: challengeLanguage("language").notNull().default("python"),
+    // Trail name recommended before this project; resolved to an id on read.
+    recommendedTrail: varchar("recommended_trail", { length: 255 }),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    position: integer("position").notNull().default(1),
+    published: boolean("published").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const sprintTasks = pgTable(
+    "sprint_tasks",
+    {
+        id: uuid("id").primaryKey().defaultRandom(),
+        sprintId: uuid("sprint_id")
+            .references(() => sprints.id, { onDelete: "cascade" })
+            .notNull(),
+        position: integer("position").notNull(),
+        trackName: varchar("track_name", { length: 40 }).notNull(),
+        title: varchar("title", { length: 160 }).notNull(),
+        description: text("description").notNull(),
+        points: integer("points").notNull(),
+        tag: varchar("tag", { length: 40 }).notNull(),
+        language: challengeLanguage("language").notNull().default("python"),
+        kind: challengeKind("kind").default("function").notNull(),
+        entryPoint: varchar("entry_point", { length: 80 }),
+        starterCode: text("starter_code").notNull(),
+        // The spec criteria the PO wrote; they light up with their test.
+        criteria: jsonb("criteria").$type<string[]>().notNull().default([]),
+        // Teaching layer: short blocks explaining the concept (with an
+        // example) so a task never demands knowledge it did not teach.
+        guide: jsonb("guide").$type<SprintGuideBlock[]>().notNull().default([]),
+        // Progressive hints, revealed one at a time when the student asks.
+        hints: jsonb("hints").$type<string[]>().notNull().default([]),
+        // Deprecated display-only list; real cases live in sprint_task_tests.
+        tests: jsonb("tests")
+            .$type<{ name: string; ms: number }[]>()
+            .notNull()
+            .default([]),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    },
+    (table) => [
+        unique().on(table.sprintId, table.position),
+        index("sprint_tasks_sprint_id_idx").on(table.sprintId),
+    ],
+);
+
+// A task's executable cases, mirroring the challenge tests: input is the JSON
+// array of arguments for the entry point, expected_output the JSON return.
+export const sprintTaskTests = pgTable(
+    "sprint_task_tests",
+    {
+        id: uuid("id").primaryKey().defaultRandom(),
+        taskId: uuid("task_id")
+            .references(() => sprintTasks.id, { onDelete: "cascade" })
+            .notNull(),
+        position: integer("position").notNull(),
+        name: varchar("name", { length: 80 }).notNull(),
+        input: text("input").notNull(),
+        expectedOutput: text("expected_output").notNull(),
+        isPublic: boolean("is_public").notNull().default(true),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    },
+    (table) => [
+        unique().on(table.taskId, table.position),
+        index("sprint_task_tests_task_id_idx").on(table.taskId),
+    ],
+);
+
+export const userSprintTasks = pgTable(
+    "user_sprint_tasks",
+    {
+        id: uuid("id").primaryKey().defaultRandom(),
+        userId: uuid("user_id")
+            .references(() => users.id, { onDelete: "cascade" })
+            .notNull(),
+        taskId: uuid("task_id")
+            .references(() => sprintTasks.id, { onDelete: "cascade" })
+            .notNull(),
+        status: userSprintTaskStatus("status").notNull(),
+        code: text("code"),
+        xpEarned: integer("xp_earned").notNull().default(0),
+        doneAt: timestamp("done_at", { withTimezone: true }),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    },
+    (table) => [
+        unique().on(table.userId, table.taskId),
+        index("user_sprint_tasks_user_id_idx").on(table.userId),
+        index("user_sprint_tasks_task_id_idx").on(table.taskId),
     ],
 );

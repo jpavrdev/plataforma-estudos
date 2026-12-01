@@ -485,6 +485,25 @@ export const MESSAGES = {
         "pt-BR": "Esta trilha ainda não tem flashcards.",
         en: "This trail has no flashcards yet.",
     },
+    "sprint.notFound": { "pt-BR": "Nenhuma sprint disponível.", en: "No sprint available." },
+    "sprint.taskNotFound": { "pt-BR": "Task não encontrada.", en: "Task not found." },
+    "sprint.alreadyDone": {
+        "pt-BR": "Essa task já foi concluída.",
+        en: "This task is already done.",
+    },
+    "sprint.notDoing": {
+        "pt-BR": "Pegue a task antes de concluir.",
+        en: "Pick up the task before completing it.",
+    },
+    "sprint.invalidCode": { "pt-BR": "Código inválido.", en: "Invalid code." },
+    "sprint.noTests": {
+        "pt-BR": "Essa task ainda não tem testes.",
+        en: "This task has no tests yet.",
+    },
+    "sprint.testsNotPassing": {
+        "pt-BR": "Os testes ainda não passam todos.",
+        en: "The tests do not all pass yet.",
+    },
     "interview.invalidLevel": { "pt-BR": "Nível inválido.", en: "Invalid level." },
 
     // ---------------------------------------------------------------- community
