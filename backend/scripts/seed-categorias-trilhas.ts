@@ -9,6 +9,8 @@ import { eq } from "drizzle-orm";
 const MAPA: Record<string, string[]> = {
     "AWS CLF-C02": ["Nuvem"],
     "AWS DVA-C02": ["Nuvem"],
+    "AWS Data Engineer Associate": ["Nuvem", "Dados"],
+    "AWS Security Specialty": ["Nuvem", "Cibersegurança"],
     "AZURE AZ-900": ["Nuvem"],
     "AZURE DP-900": ["Nuvem", "Dados"],
     "SQL para Dados": ["Dados"],

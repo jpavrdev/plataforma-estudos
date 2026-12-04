@@ -167,6 +167,15 @@ const STAGES: Stage[] = [
         tags: ["Qualidade", "Governança", "LGPD"],
         refs: [{ type: "trail", ref: "Qualidade e Governança de Dados" }],
     },
+    {
+        phase: "deploy",
+        position: 15,
+        title: "Certificação AWS de dados",
+        description:
+            "O caminho AWS para consolidar tudo: pipelines de ingestão e transformação com Glue, Kinesis, Data Firehose e EMR, armazenamento com S3 e Redshift, operação, custo e governança do pipeline, na trilha do exame Data Engineer Associate.",
+        tags: ["AWS", "Certificação", "Data Engineer"],
+        refs: [{ type: "trail", ref: "AWS Data Engineer Associate" }],
+    },
 ];
 
 async function resolverRef(type: RefType, ref: string): Promise<string | null> {

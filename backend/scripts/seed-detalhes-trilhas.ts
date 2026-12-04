@@ -512,6 +512,24 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Cloud Practitioner (CLF-C02) ou equivalente", "Saber programar"],
     },
+    "AWS Data Engineer Associate": {
+        whatYouLearn: [
+            "Ingerir dados em lote e streaming com S3, DMS, Kinesis, Data Firehose e MSK",
+            "Transformar e orquestrar pipelines com Glue, EMR, Lambda e Step Functions",
+            "Escolher e operar armazenamentos: S3, Redshift, DynamoDB e Aurora",
+            "Segurança, governança e operação do pipeline, para o Data Engineer Associate",
+        ],
+        prerequisites: ["AWS CLF-C02 ou equivalente", "SQL básico e noções de Python"],
+    },
+    "AWS Security Specialty": {
+        whatYouLearn: [
+            "Detecção, monitoramento e resposta a incidentes com GuardDuty e Security Hub",
+            "IAM profundo: roles, STS, federação, Identity Center e autorização refinada",
+            "Proteger rede, borda e cargas: VPC, WAF, Network Firewall e guardrails de GenAI",
+            "Criptografia e proteção de dados com KMS, Secrets Manager e Private CA",
+        ],
+        prerequisites: ["AWS CLF-C02 ou SAA-C03 (recomendado)", "Familiaridade com VPC, IAM e CLI"],
+    },
     "AWS SAA-C03": {
         whatYouLearn: [
             "Projetar arquiteturas seguras, resilientes e de baixo custo",
