@@ -53,7 +53,7 @@ const ORIGENS =
         ? [env.FRONTEND_URL]
         : [env.FRONTEND_URL, /^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/];
 
-app.use(cors({ origin: ORIGENS, credentials: true }));
+app.use(cors({ origin: ORIGENS, credentials: true, exposedHeaders: ["Content-Disposition"] }));
 
 // Imagens enviadas pelos usuarios. Libera o carregamento cross-origin para o
 // front (em dev fica em outra origem que o backend).
