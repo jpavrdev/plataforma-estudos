@@ -512,6 +512,24 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Cloud Practitioner (CLF-C02) ou equivalente", "Saber programar"],
     },
+    "Google Cloud Associate Data Practitioner": {
+        whatYouLearn: [
+            "Preparar, ingerir e limpar dados no Google Cloud com as ferramentas certas de transferência",
+            "Escolher o armazenamento pelo caso: BigQuery, Cloud Storage, Cloud SQL, Firestore e Bigtable",
+            "Analisar com SQL, notebooks e visualizar com Looker e Looker Studio",
+            "Orquestrar pipelines e aplicar governança, custo e criptografia, para o Associate Data Practitioner",
+        ],
+        prerequisites: ["Noções de nuvem e SQL básico"],
+    },
+    "Google Cloud Professional Security Engineer": {
+        whatYouLearn: [
+            "Gerenciar identidade, contas de serviço e autorização com IAM e a hierarquia de recursos",
+            "Proteger perímetro e rede com Cloud NGFW, Cloud Armor, IAP e VPC Service Controls",
+            "Proteger dados com Sensitive Data Protection, Cloud KMS e Confidential Computing",
+            "Operar segurança com Security Command Center, logs e resposta a incidentes, para o Professional Cloud Security Engineer",
+        ],
+        prerequisites: ["Associate Cloud Engineer ou equivalente", "Familiaridade com IAM e VPC"],
+    },
     "AWS Data Engineer Associate": {
         whatYouLearn: [
             "Ingerir dados em lote e streaming com S3, DMS, Kinesis, Data Firehose e MSK",

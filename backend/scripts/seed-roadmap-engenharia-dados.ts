@@ -176,6 +176,15 @@ const STAGES: Stage[] = [
         tags: ["AWS", "Certificação", "Data Engineer"],
         refs: [{ type: "trail", ref: "AWS Data Engineer Associate" }],
     },
+    {
+        phase: "deploy",
+        position: 16,
+        title: "Certificação Google Cloud de dados",
+        description:
+            "O caminho Google Cloud para dados: ingestão e transferência, escolha de armazenamento, análise com BigQuery e Looker, pipelines orquestrados e governança de acesso, custo e criptografia, na trilha do Associate Data Practitioner.",
+        tags: ["Google Cloud", "Certificação", "Dados"],
+        refs: [{ type: "trail", ref: "Google Cloud Associate Data Practitioner" }],
+    },
 ];
 
 async function resolverRef(type: RefType, ref: string): Promise<string | null> {
