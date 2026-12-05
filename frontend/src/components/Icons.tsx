@@ -418,6 +418,19 @@ export const Lock = ({ size = 14 }: IconProps) => (
   </svg>
 );
 
+export const Unlock = ({ size = 14 }: IconProps) => (
+  <svg
+    {...base(size)}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 7.9-.9" />
+  </svg>
+);
+
 export const ChevronUp = ({ size = 13 }: IconProps) => (
   <svg
     {...base(size)}
@@ -545,6 +558,18 @@ export const DocLines = ({ size = 26 }: IconProps) => (
   <svg {...base(size)} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
     <path d="M9 7h7M9 11h7" />
+  </svg>
+);
+
+export const Download = ({ size = 16 }: IconProps) => (
+  <svg
+    {...base(size)}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
   </svg>
 );
 
