@@ -36,6 +36,8 @@ const SEEDS = [
     "seed-trilha-gcp-security-engineer.ts",
     "seed-simulado-gcp-adp.ts",
     "seed-simulado-gcp-pcse.ts",
+    "seed-trilha-datadog.ts",
+    "seed-simulado-datadog-fundamentals.ts",
     "seed-categorias-trilhas.ts",
     "seed-roadmap-engenharia-dados.ts",
     "apply-content-fixes.ts",

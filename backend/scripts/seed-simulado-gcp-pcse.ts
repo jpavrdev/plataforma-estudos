@@ -22,7 +22,7 @@ async function seed() {
                 provider: "gcp",
                 code: "PCSE",
                 level: "Professional",
-                description: "Simulado no formato da prova Professional Cloud Security Engineer: 120 minutos, corte de 70%. Mistura resposta única e múltipla, alinhado às 5 seções oficiais.",
+                description: "desc",
                 durationMinutes: 120,
                 questionCount: 65,
                 passPercent: 70,

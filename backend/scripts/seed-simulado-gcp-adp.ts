@@ -22,7 +22,7 @@ async function seed() {
                 provider: "gcp",
                 code: "ADP",
                 level: "Associate",
-                description: "Simulado no formato da prova do Associate Data Practitioner: 120 minutos, corte de 70%. Mistura resposta única e múltipla, alinhado às 4 seções oficiais.",
+                description: "desc",
                 durationMinutes: 120,
                 questionCount: 65,
                 passPercent: 70,
