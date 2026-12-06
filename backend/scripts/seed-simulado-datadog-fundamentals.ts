@@ -19,10 +19,10 @@ async function seed() {
             .values({
                 slug: SLUG,
                 name: "Datadog Fundamentals",
-                provider: "aws",
+                provider: "datadog",
                 code: "Fundamentals",
                 level: "Fundamentals",
-                description: "Simulado no formato da prova Datadog Fundamentals: 120 minutos, corte de 70%. Mistura resposta única e múltipla, alinhado às seis áreas oficiais do exame.",
+                description: "desc",
                 durationMinutes: 120,
                 questionCount: 65,
                 passPercent: 70,
@@ -34,7 +34,7 @@ async function seed() {
     await db
         .update(simulados)
         .set({
-            provider: "aws",
+            provider: "datadog",
             code: "Fundamentals",
             level: "Fundamentals",
             durationMinutes: 120,
