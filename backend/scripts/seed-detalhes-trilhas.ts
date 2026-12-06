@@ -512,6 +512,15 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Cloud Practitioner (CLF-C02) ou equivalente", "Saber programar"],
     },
+    "Datadog Log Management Fundamentals": {
+        whatYouLearn: [
+            "Fundamentos de logging: formatos, anatomia, níveis e canais de emissão",
+            "Coletar logs com o Agent, contêineres e AWS; filtrar e ofuscar na origem",
+            "Parse e enriquecimento com pipelines, Grok e standard attributes",
+            "Buscar, analisar e colocar logs pra trabalhar com monitores, métricas geradas e exportação",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com o Agent"],
+    },
     "Datadog Fundamentals": {
         whatYouLearn: [
             "Operar o Datadog Agent em hosts, Docker e Kubernetes e configurar a rede dele",
