@@ -19,7 +19,7 @@ async function seed() {
             .values({
                 slug: SLUG,
                 name: "Google Cloud Associate Data Practitioner",
-                provider: "aws",
+                provider: "gcp",
                 code: "ADP",
                 level: "Associate",
                 description: "Simulado no formato da prova do Associate Data Practitioner: 120 minutos, corte de 70%. Mistura resposta única e múltipla, alinhado às 4 seções oficiais.",
@@ -34,7 +34,7 @@ async function seed() {
     await db
         .update(simulados)
         .set({
-            provider: "aws",
+            provider: "gcp",
             code: "ADP",
             level: "Associate",
             durationMinutes: 120,

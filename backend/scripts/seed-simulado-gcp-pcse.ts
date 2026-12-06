@@ -19,7 +19,7 @@ async function seed() {
             .values({
                 slug: SLUG,
                 name: "Google Cloud Professional Cloud Security Engineer",
-                provider: "aws",
+                provider: "gcp",
                 code: "PCSE",
                 level: "Professional",
                 description: "Simulado no formato da prova Professional Cloud Security Engineer: 120 minutos, corte de 70%. Mistura resposta única e múltipla, alinhado às 5 seções oficiais.",
@@ -34,7 +34,7 @@ async function seed() {
     await db
         .update(simulados)
         .set({
-            provider: "aws",
+            provider: "gcp",
             code: "PCSE",
             level: "Professional",
             durationMinutes: 120,
