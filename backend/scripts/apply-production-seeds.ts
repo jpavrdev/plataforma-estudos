@@ -42,6 +42,8 @@ const SEEDS = [
     "seed-simulado-datadog-logs.ts",
     "seed-trilha-datadog-apm.ts",
     "seed-simulado-datadog-apm.ts",
+    "seed-trilha-datadog-siem.ts",
+    "seed-simulado-datadog-siem.ts",
     "seed-categorias-trilhas.ts",
     "seed-roadmap-engenharia-dados.ts",
     "apply-content-fixes.ts",

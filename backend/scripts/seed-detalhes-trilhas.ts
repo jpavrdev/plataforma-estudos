@@ -522,6 +522,16 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com o Agent", "Noções de HTTP e de uma linguagem backend"],
     },
+    "Datadog Cloud SIEM for AWS Fundamentals": {
+        whatYouLearn: [
+            "O fluxo do Cloud SIEM: da fonte AWS à regra, ao signal e à resposta",
+            "Ingestão com integração AWS e Firehose, indexes, retenção e normalização OCSF",
+            "Detection rules out-of-the-box e custom, com preview, tuning e cobertura",
+            "Investigação e triage de sinais, threat hunting e falso positivo",
+            "Resposta com Workflows (SOAR), cases, dashboards e content packs, para a prova Cloud SIEM",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com logs do Datadog", "Noções de segurança em nuvem (IAM, CloudTrail)"],
+    },
     "Datadog Log Management Fundamentals": {
         whatYouLearn: [
             "Fundamentos de logging: formatos, anatomia, níveis e canais de emissão",
