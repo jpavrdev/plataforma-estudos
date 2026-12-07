@@ -512,6 +512,72 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Cloud Practitioner (CLF-C02) ou equivalente", "Saber programar"],
     },
+    "Datadog APM & Distributed Tracing Fundamentals": {
+        whatYouLearn: [
+            "O vocabulário do tracing: trace, span, operation, resource e a propagação de contexto",
+            "Instrumentar com ddtrace: automática, manual com spans próprias e dinâmica sem reimplantar",
+            "Sampling contra retenção, unified service tagging e OpenTelemetry no caminho",
+            "Services, Service Catalog, busca de traces, profiles, deployment e error tracking",
+            "Medir e alertar com trace metrics, monitores e SLOs, para a prova APM Fundamentals",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com o Agent", "Noções de HTTP e de uma linguagem backend"],
+    },
+    "Datadog Cloud SIEM for AWS Fundamentals": {
+        whatYouLearn: [
+            "O fluxo do Cloud SIEM: da fonte AWS à regra, ao signal e à resposta",
+            "Ingestão com integração AWS e Firehose, indexes, retenção e normalização OCSF",
+            "Detection rules out-of-the-box e custom, com preview, tuning e cobertura",
+            "Investigação e triage de sinais, threat hunting e falso positivo",
+            "Resposta com Workflows (SOAR), cases, dashboards e content packs, para a prova Cloud SIEM",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com logs do Datadog", "Noções de segurança em nuvem (IAM, CloudTrail)"],
+    },
+    "Datadog Database Monitoring Fundamentals": {
+        whatYouLearn: [
+            "O DBM por cima da integração: Query Metrics, Query Samples, explain plans e Recommendations",
+            "Normalização e obfuscação de queries, e a correlação com traces do APM",
+            "Setup do Agent com check de banco, permissões, verificação de coleta e tagging",
+            "Análise de performance: workload, recursos, regressões e impacto na aplicação",
+            "Dashboards, monitores e troubleshooting de latência, carga e blocking, para a prova DBM Fundamentals",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com o Agent e métricas", "Noções de banco relacional (query, índice, plano)"],
+    },
+    "Datadog Log Management Fundamentals": {
+        whatYouLearn: [
+            "Fundamentos de logging: formatos, anatomia, níveis e canais de emissão",
+            "Coletar logs com o Agent, contêineres e AWS; filtrar e ofuscar na origem",
+            "Parse e enriquecimento com pipelines, Grok e standard attributes",
+            "Buscar, analisar e colocar logs pra trabalhar com monitores, métricas geradas e exportação",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com o Agent"],
+    },
+    "Datadog Fundamentals": {
+        whatYouLearn: [
+            "Operar o Datadog Agent em hosts, Docker e Kubernetes e configurar a rede dele",
+            "Coletar com integrações, crawlers de nuvem, DogStatsD e a API do Datadog",
+            "Tags, métricas e buscas que amarram os pilares da observabilidade",
+            "Dashboards, Host Map e monitores com notificações direcionadas, para a prova Datadog Fundamentals",
+        ],
+        prerequisites: ["Linux básico e noções de rede (IP, portas, HTTP)"],
+    },
+    "Google Cloud Associate Data Practitioner": {
+        whatYouLearn: [
+            "Preparar, ingerir e limpar dados no Google Cloud com as ferramentas certas de transferência",
+            "Escolher o armazenamento pelo caso: BigQuery, Cloud Storage, Cloud SQL, Firestore e Bigtable",
+            "Analisar com SQL, notebooks e visualizar com Looker e Looker Studio",
+            "Orquestrar pipelines e aplicar governança, custo e criptografia, para o Associate Data Practitioner",
+        ],
+        prerequisites: ["Noções de nuvem e SQL básico"],
+    },
+    "Google Cloud Professional Security Engineer": {
+        whatYouLearn: [
+            "Gerenciar identidade, contas de serviço e autorização com IAM e a hierarquia de recursos",
+            "Proteger perímetro e rede com Cloud NGFW, Cloud Armor, IAP e VPC Service Controls",
+            "Proteger dados com Sensitive Data Protection, Cloud KMS e Confidential Computing",
+            "Operar segurança com Security Command Center, logs e resposta a incidentes, para o Professional Cloud Security Engineer",
+        ],
+        prerequisites: ["Associate Cloud Engineer ou equivalente", "Familiaridade com IAM e VPC"],
+    },
     "AWS Data Engineer Associate": {
         whatYouLearn: [
             "Ingerir dados em lote e streaming com S3, DMS, Kinesis, Data Firehose e MSK",
