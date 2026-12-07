@@ -532,6 +532,16 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com logs do Datadog", "Noções de segurança em nuvem (IAM, CloudTrail)"],
     },
+    "Datadog Database Monitoring Fundamentals": {
+        whatYouLearn: [
+            "O DBM por cima da integração: Query Metrics, Query Samples, explain plans e Recommendations",
+            "Normalização e obfuscação de queries, e a correlação com traces do APM",
+            "Setup do Agent com check de banco, permissões, verificação de coleta e tagging",
+            "Análise de performance: workload, recursos, regressões e impacto na aplicação",
+            "Dashboards, monitores e troubleshooting de latência, carga e blocking, para a prova DBM Fundamentals",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com o Agent e métricas", "Noções de banco relacional (query, índice, plano)"],
+    },
     "Datadog Log Management Fundamentals": {
         whatYouLearn: [
             "Fundamentos de logging: formatos, anatomia, níveis e canais de emissão",
