@@ -12,6 +12,7 @@ const MAPA: Record<string, string[]> = {
     "AWS Data Engineer Associate": ["Nuvem", "Dados"],
     "Google Cloud Associate Data Practitioner": ["Nuvem", "Dados"],
     "Datadog Fundamentals": ["Observabilidade"],
+    "Datadog Log Management Fundamentals": ["Observabilidade"],
     "Google Cloud Professional Security Engineer": ["Nuvem", "Cibersegurança"],
     "AWS Security Specialty": ["Nuvem", "Cibersegurança"],
     "AZURE AZ-900": ["Nuvem"],
