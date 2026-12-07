@@ -512,6 +512,16 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Cloud Practitioner (CLF-C02) ou equivalente", "Saber programar"],
     },
+    "Datadog APM & Distributed Tracing Fundamentals": {
+        whatYouLearn: [
+            "O vocabulário do tracing: trace, span, operation, resource e a propagação de contexto",
+            "Instrumentar com ddtrace: automática, manual com spans próprias e dinâmica sem reimplantar",
+            "Sampling contra retenção, unified service tagging e OpenTelemetry no caminho",
+            "Services, Service Catalog, busca de traces, profiles, deployment e error tracking",
+            "Medir e alertar com trace metrics, monitores e SLOs, para a prova APM Fundamentals",
+        ],
+        prerequisites: ["Trilha Datadog Fundamentals ou familiaridade com o Agent", "Noções de HTTP e de uma linguagem backend"],
+    },
     "Datadog Log Management Fundamentals": {
         whatYouLearn: [
             "Fundamentos de logging: formatos, anatomia, níveis e canais de emissão",
