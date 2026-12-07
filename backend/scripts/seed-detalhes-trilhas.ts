@@ -512,6 +512,15 @@ const DETALHES: Record<string, { whatYouLearn: string[]; prerequisites: string[]
         ],
         prerequisites: ["Cloud Practitioner (CLF-C02) ou equivalente", "Saber programar"],
     },
+    "Datadog Fundamentals": {
+        whatYouLearn: [
+            "Operar o Datadog Agent em hosts, Docker e Kubernetes e configurar a rede dele",
+            "Coletar com integrações, crawlers de nuvem, DogStatsD e a API do Datadog",
+            "Tags, métricas e buscas que amarram os pilares da observabilidade",
+            "Dashboards, Host Map e monitores com notificações direcionadas, para a prova Datadog Fundamentals",
+        ],
+        prerequisites: ["Linux básico e noções de rede (IP, portas, HTTP)"],
+    },
     "Google Cloud Associate Data Practitioner": {
         whatYouLearn: [
             "Preparar, ingerir e limpar dados no Google Cloud com as ferramentas certas de transferência",
