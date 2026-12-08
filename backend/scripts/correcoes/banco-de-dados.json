@@ -1,0 +1,97 @@
+{
+ "trilha": "Banco de Dados",
+ "correcoes": [
+  {
+   "tipo": "enunciado",
+   "chave": "6.4.1",
+   "de": "Na chamada client.query('SELECT * FROM usuarios WHERE email = $1', [email]), o que $1 representa?",
+   "para": "Na chamada `client.query('SELECT * FROM usuarios WHERE email = $1', [email])`, o que `$1` representa?"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.2",
+   "de": "client.query('SELECT * FROM usuarios WHERE email = $1', [email])",
+   "para": "`client.query('SELECT * FROM usuarios WHERE email = $1', [email])`"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.2",
+   "de": "client.query(\"SELECT * FROM usuarios WHERE email = '\" + email + \"'\")",
+   "para": "`client.query(\"SELECT * FROM usuarios WHERE email = '\" + email + \"'\")`"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.2",
+   "de": "client.query(`SELECT * FROM usuarios WHERE email = '${email}'`)",
+   "para": "``client.query(`SELECT * FROM usuarios WHERE email = '${email}'`)``"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.2",
+   "de": "client.query('SELECT * FROM usuarios WHERE email = ' + email)",
+   "para": "`client.query('SELECT * FROM usuarios WHERE email = ' + email)`"
+  },
+  {
+   "tipo": "enunciado",
+   "chave": "6.4.3",
+   "de": "Um atacante envia ' OR '1'='1 como valor de email para uma rota que usa client.query('SELECT * FROM usuarios WHERE email = $1', [email]). O que acontece?",
+   "para": "Um atacante envia `' OR '1'='1` como valor de email para uma rota que usa `client.query('SELECT * FROM usuarios WHERE email = $1', [email])`. O que acontece?"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.5",
+   "de": "client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', [titulo, concluida])",
+   "para": "`client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', [titulo, concluida])`"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.5",
+   "de": "client.query('INSERT INTO tarefas (titulo, concluida) VALUES (' + titulo + ', ' + concluida + ')')",
+   "para": "`client.query('INSERT INTO tarefas (titulo, concluida) VALUES (' + titulo + ', ' + concluida + ')')`"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.5",
+   "de": "client.query(`INSERT INTO tarefas (titulo, concluida) VALUES ('${titulo}', ${concluida})`)",
+   "para": "``client.query(`INSERT INTO tarefas (titulo, concluida) VALUES ('${titulo}', ${concluida})`)``"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.4.5",
+   "de": "client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', titulo, concluida)",
+   "para": "`client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', titulo, concluida)`"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.5.4",
+   "de": "Nada: os placeholders $1, $2 e o array de valores funcionam igual",
+   "para": "Nada: os placeholders `$1`, `$2` e o array de valores funcionam igual"
+  },
+  {
+   "tipo": "alternativa",
+   "chave": "6.5.4",
+   "de": "Os placeholders passam a usar ? em vez de $1, $2.",
+   "para": "Os placeholders passam a usar `?` em vez de `$1`, `$2`."
+  },
+  {
+   "tipo": "enunciado",
+   "chave": "7.2.2",
+   "de": "Qual chamada do Prisma Client corresponde a \"SELECT * FROM tarefas WHERE usuario_id = $1\"?",
+   "para": "Qual chamada do Prisma Client corresponde a `SELECT * FROM tarefas WHERE usuario_id = $1`?"
+  },
+  {
+   "tipo": "enunciado",
+   "chave": "7.2.5",
+   "de": "Um trecho usa pool.query('INSERT INTO tarefas (titulo, usuario_id) VALUES ($1, $2) RETURNING *', [titulo, usuarioId]) com o driver pg puro, do jeito ensinado no módulo 6. Ao reescrever para prisma.tarefa.create({ data: { titulo, usuarioId } }), o que muda de fato na segurança e no resultado da operação?",
+   "para": "Um trecho usa `pool.query('INSERT INTO tarefas (titulo, usuario_id) VALUES ($1, $2) RETURNING *', [titulo, usuarioId])` com o driver pg puro, do jeito ensinado no módulo 6. Ao reescrever para `prisma.tarefa.create({ data: { titulo, usuarioId } })`, o que muda de fato na segurança e no resultado da operação?"
+  }
+ ],
+ "finais": {
+  "aulas": {},
+  "alternativas": {
+   "6.4.2": "7b4e705a80a05b0b676c30faf562783dbae3ffd728d2a8fb40647b573a6436b5",
+   "6.4.5": "fbd9c4062737dd976aefd6a66e2a1cc54c214adb54673f779407b3b899912b28",
+   "6.5.4": "8a1ffabcaeecd57e3767204c15d3ff585832fc22376aa6e6881a3c1c0351c60e"
+  }
+ }
+}

@@ -4134,7 +4134,7 @@ const MODULOS: Modulo[] = [
                 ],
                 "questions": [
                     {
-                        "statement": "Na chamada client.query('SELECT * FROM usuarios WHERE email = $1', [email]), o que $1 representa?",
+                        "statement": "Na chamada `client.query('SELECT * FROM usuarios WHERE email = $1', [email])`, o que `$1` representa?",
                         "difficulty": "facil",
                         "options": [
                             {
@@ -4160,25 +4160,25 @@ const MODULOS: Modulo[] = [
                         "difficulty": "facil",
                         "options": [
                             {
-                                "text": "client.query('SELECT * FROM usuarios WHERE email = $1', [email])",
+                                "text": "`client.query('SELECT * FROM usuarios WHERE email = $1', [email])`",
                                 "isCorrect": true
                             },
                             {
-                                "text": "client.query(\"SELECT * FROM usuarios WHERE email = '\" + email + \"'\")",
+                                "text": "`client.query(\"SELECT * FROM usuarios WHERE email = '\" + email + \"'\")`",
                                 "isCorrect": false
                             },
                             {
-                                "text": "client.query(`SELECT * FROM usuarios WHERE email = '${email}'`)",
+                                "text": "``client.query(`SELECT * FROM usuarios WHERE email = '${email}'`)``",
                                 "isCorrect": false
                             },
                             {
-                                "text": "client.query('SELECT * FROM usuarios WHERE email = ' + email)",
+                                "text": "`client.query('SELECT * FROM usuarios WHERE email = ' + email)`",
                                 "isCorrect": false
                             }
                         ]
                     },
                     {
-                        "statement": "Um atacante envia ' OR '1'='1 como valor de email para uma rota que usa client.query('SELECT * FROM usuarios WHERE email = $1', [email]). O que acontece?",
+                        "statement": "Um atacante envia `' OR '1'='1` como valor de email para uma rota que usa `client.query('SELECT * FROM usuarios WHERE email = $1', [email])`. O que acontece?",
                         "difficulty": "medio",
                         "options": [
                             {
@@ -4226,19 +4226,19 @@ const MODULOS: Modulo[] = [
                         "difficulty": "dificil",
                         "options": [
                             {
-                                "text": "client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', [titulo, concluida])",
+                                "text": "`client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', [titulo, concluida])`",
                                 "isCorrect": true
                             },
                             {
-                                "text": "client.query('INSERT INTO tarefas (titulo, concluida) VALUES (' + titulo + ', ' + concluida + ')')",
+                                "text": "`client.query('INSERT INTO tarefas (titulo, concluida) VALUES (' + titulo + ', ' + concluida + ')')`",
                                 "isCorrect": false
                             },
                             {
-                                "text": "client.query(`INSERT INTO tarefas (titulo, concluida) VALUES ('${titulo}', ${concluida})`)",
+                                "text": "``client.query(`INSERT INTO tarefas (titulo, concluida) VALUES ('${titulo}', ${concluida})`)``",
                                 "isCorrect": false
                             },
                             {
-                                "text": "client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', titulo, concluida)",
+                                "text": "`client.query('INSERT INTO tarefas (titulo, concluida) VALUES ($1, $2)', titulo, concluida)`",
                                 "isCorrect": false
                             }
                         ]
@@ -4349,11 +4349,11 @@ const MODULOS: Modulo[] = [
                         "difficulty": "medio",
                         "options": [
                             {
-                                "text": "Nada: os placeholders $1, $2 e o array de valores funcionam igual",
+                                "text": "Nada: os placeholders `$1`, `$2` e o array de valores funcionam igual",
                                 "isCorrect": true
                             },
                             {
-                                "text": "Os placeholders passam a usar ? em vez de $1, $2.",
+                                "text": "Os placeholders passam a usar `?` em vez de `$1`, `$2`.",
                                 "isCorrect": false
                             },
                             {
@@ -4596,7 +4596,7 @@ const MODULOS: Modulo[] = [
                         ]
                     },
                     {
-                        "statement": "Qual chamada do Prisma Client corresponde a \"SELECT * FROM tarefas WHERE usuario_id = $1\"?",
+                        "statement": "Qual chamada do Prisma Client corresponde a `SELECT * FROM tarefas WHERE usuario_id = $1`?",
                         "difficulty": "facil",
                         "options": [
                             {
@@ -4662,7 +4662,7 @@ const MODULOS: Modulo[] = [
                         ]
                     },
                     {
-                        "statement": "Um trecho usa pool.query('INSERT INTO tarefas (titulo, usuario_id) VALUES ($1, $2) RETURNING *', [titulo, usuarioId]) com o driver pg puro, do jeito ensinado no módulo 6. Ao reescrever para prisma.tarefa.create({ data: { titulo, usuarioId } }), o que muda de fato na segurança e no resultado da operação?",
+                        "statement": "Um trecho usa `pool.query('INSERT INTO tarefas (titulo, usuario_id) VALUES ($1, $2) RETURNING *', [titulo, usuarioId])` com o driver pg puro, do jeito ensinado no módulo 6. Ao reescrever para `prisma.tarefa.create({ data: { titulo, usuarioId } })`, o que muda de fato na segurança e no resultado da operação?",
                         "difficulty": "dificil",
                         "options": [
                             {
