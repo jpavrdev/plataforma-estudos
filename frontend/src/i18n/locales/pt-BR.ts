@@ -768,6 +768,14 @@ export const ptBR = {
       emptyTrail: 'Você ainda não fez nenhuma nota nesta trilha.',
       error: 'Não foi possível salvar. Tente novamente.',
     },
+    listen: {
+      play: 'Ouvir',
+      pause: 'Pausar',
+      resume: 'Retomar',
+      stop: 'Parar',
+      codeBlock: 'Bloco de código.',
+      fraction: 'sobre',
+    },
     quiz: {
       submitError: 'Não foi possível enviar o quiz. Tente novamente.',
       checkError: 'Não foi possível verificar a resposta. Tente novamente.',

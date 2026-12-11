@@ -9,6 +9,7 @@ import { UserMenu } from '../../components/UserMenu';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { Flame, Check, Help, Alert, X, ChevronDown, Notebook, Pencil } from '../../components/Icons';
 import { LessonNotebook } from '../../components/LessonNotebook';
+import { LessonListen } from '../../components/LessonListen';
 import { getInitials } from '../../utils/initials';
 import { user } from '../../data/home';
 import {
@@ -598,6 +599,7 @@ function ConteudoAula({
           <span>{t('aula.notebook.toggle')}</span>
           {notes.length > 0 && <span className="lesson__notebook-n">{notes.length}</span>}
         </button>
+        <LessonListen contentRef={contentRef} lessonId={aula.id} />
       </div>
 
       <h1 className="lesson__title">{aula.title}</h1>
