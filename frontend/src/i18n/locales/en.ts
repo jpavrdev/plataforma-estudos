@@ -767,6 +767,14 @@ export const en: typeof ptBR = {
       emptyTrail: 'You have not taken any notes in this track yet.',
       error: 'Could not save. Try again.',
     },
+    listen: {
+      play: 'Listen',
+      pause: 'Pause',
+      resume: 'Resume',
+      stop: 'Stop',
+      codeBlock: 'Code block.',
+      fraction: 'over',
+    },
     quiz: {
       submitError: 'Could not submit the quiz. Try again.',
       checkError: 'Could not check the answer. Try again.',

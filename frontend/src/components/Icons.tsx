@@ -262,6 +262,45 @@ export const Notebook = ({ size = 15 }: IconProps) => (
   </svg>
 );
 
+export const Volume = ({ size = 15 }: IconProps) => (
+  <svg
+    {...base(size)}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M11 5 6 9H2v6h4l5 4z" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+    <path d="M19 5a10 10 0 0 1 0 14" />
+  </svg>
+);
+
+export const Pause = ({ size = 15 }: IconProps) => (
+  <svg
+    {...base(size)}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M7 4v16" />
+    <path d="M17 4v16" />
+  </svg>
+);
+
+export const Square = ({ size = 15 }: IconProps) => (
+  <svg
+    {...base(size)}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M8 8h8v8H8z" />
+  </svg>
+);
+
 export const AtSign = ({ size = 14 }: IconProps) => (
   <svg
     {...base(size)}

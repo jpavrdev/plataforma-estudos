@@ -3440,8 +3440,8 @@
   border: 1px dashed var(--border-strong);
   border-radius: var(--r-xl);
 }
-.lesson__notebook-toggle {
-  margin-left: auto;
+.lesson__notebook-toggle,
+.lesson__listen {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -3454,13 +3454,27 @@
   border-radius: 99px;
   cursor: pointer;
 }
-.lesson__notebook-toggle:hover {
+.lesson__notebook-toggle {
+  margin-left: auto;
+}
+.lesson__notebook-toggle:hover,
+.lesson__listen:hover {
   color: var(--text);
 }
-.lesson__notebook-toggle--active {
+.lesson__notebook-toggle--active,
+.lesson__listen--active {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.lesson__title.lesson__speaking,
+.lesson__md .lesson__speaking {
+  background: var(--accent-soft);
+  border-radius: 6px;
+  box-shadow: 0 0 0 6px var(--accent-soft);
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s;
 }
 .lesson__notebook-n {
   background: var(--accent);
