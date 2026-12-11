@@ -145,12 +145,16 @@ export function useLessonReader(contentRef: RefObject<HTMLElement | null>, lesso
       const root = contentRef.current;
       const body = root?.querySelector<HTMLElement>('.lesson__md');
       const title = root?.querySelector<HTMLElement>('.lesson__title');
+      const titleText = title?.textContent ?? '';
       const segments: SpeechSegment[] = [];
-      if (title && title.textContent) {
-        segments.push({ el: title, chunks: chunkSpeech(title.textContent) });
-      }
+      if (titleText) segments.push({ el: title as HTMLElement, chunks: chunkSpeech(titleText) });
       if (body) {
-        segments.push(...buildSpeechSegments(body, t('aula.listen.codeBlock'), t('aula.listen.fraction')));
+        const blocks = buildSpeechSegments(body, t('aula.listen.codeBlock'), t('aula.listen.fraction'));
+        // Lessons open with a heading that repeats the title.
+        const repeated = new Set(
+          blocks.filter((s) => /^H[1-4]$/.test(s.el.tagName) && s.chunks.join(' ') === titleText),
+        );
+        segments.push(...blocks.filter((segment) => !repeated.has(segment)));
       }
       const visible = segments.findIndex((segment) => segment.el.getBoundingClientRect().bottom > 0);
       if (segments.length === 0) return;

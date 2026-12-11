@@ -52,35 +52,6 @@ const TEX_SYMBOLS: Record<string, string> = {
   cdots: '…',
   ldots: '…',
   dots: '…',
-  alpha: 'α',
-  beta: 'β',
-  gamma: 'γ',
-  delta: 'δ',
-  epsilon: 'ε',
-  zeta: 'ζ',
-  eta: 'η',
-  theta: 'θ',
-  iota: 'ι',
-  kappa: 'κ',
-  lambda: 'λ',
-  mu: 'μ',
-  nu: 'ν',
-  xi: 'ξ',
-  pi: 'π',
-  rho: 'ρ',
-  sigma: 'σ',
-  tau: 'τ',
-  phi: 'φ',
-  chi: 'χ',
-  psi: 'ψ',
-  omega: 'ω',
-  Gamma: 'Γ',
-  Delta: 'Δ',
-  Theta: 'Θ',
-  Lambda: 'Λ',
-  Sigma: 'Σ',
-  Phi: 'Φ',
-  Omega: 'Ω',
 };
 const TEX_SYMBOL_NAMES = Object.keys(TEX_SYMBOLS)
   .sort((a, b) => b.length - a.length)
@@ -91,6 +62,8 @@ export function readTeX(tex: string, fractionWord: string): string {
   return tex
     .replace(/\s+/g, ' ')
     .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, `$1 ${fractionWord} $2`)
+    .replace(/\\mathbb\{([^{}]*)\}/g, '$1')
+    .replace(/\\overline\{([^{}]*)\}/g, '$1')
     .replace(/\\(?:text|mathrm|mathbf|textbf|operatorname)\{([^{}]*)\}/g, '$1')
     .replace(TEX_SYMBOL_PATTERN, (_, name: string) => TEX_SYMBOLS[name])
     .replace(/\\(?:left|right|displaystyle|quad|qquad)(?![a-zA-Z])/g, ' ')
@@ -98,11 +71,13 @@ export function readTeX(tex: string, fractionWord: string): string {
     .replace(/\\/g, ' ')
     .replace(/[{}]/g, '')
     .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:!?)])/g, '$1')
     .trim();
 }
 
 export function speechText(node: Node, fractionWord: string): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
+  // A line break in the markdown source is an ordinary space on screen.
+  if (node.nodeType === Node.TEXT_NODE) return (node.textContent ?? '').replace(/\s+/g, ' ');
   if (!(node instanceof Element)) return '';
   if (SKIPPED.some((className) => node.classList.contains(className))) return '';
   if (node.classList.contains('katex')) {
@@ -156,7 +131,11 @@ export function chunkSpeech(text: string, max = MAX_CHUNK): string[] {
 
   for (const line of text.split('\n')) {
     current = '';
-    const clean = line.replace(/\s+/g, ' ').replace(/,\s*$/, '').trim();
+    const clean = line
+      .replace(/\s+/g, ' ')
+      .replace(/\s+([.,;:!?)])/g, '$1')
+      .replace(/,\s*$/, '')
+      .trim();
     if (!clean) continue;
 
     let start = 0;

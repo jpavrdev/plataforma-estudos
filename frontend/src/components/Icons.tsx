@@ -290,14 +290,8 @@ export const Pause = ({ size = 15 }: IconProps) => (
 );
 
 export const Square = ({ size = 15 }: IconProps) => (
-  <svg
-    {...base(size)}
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M8 8h8v8H8z" />
+  <svg {...base(size)} fill="currentColor">
+    <path d="M7 7h10v10H7z" />
   </svg>
 );
 
