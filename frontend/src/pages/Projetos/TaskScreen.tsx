@@ -134,8 +134,11 @@ export function TaskScreen({
   }
 
   const firstFail = lastRun?.cases.find((c) => !c.passed) ?? null;
-  // Best effort: a traceback line in the failing case's stderr flags the line.
-  const flagLine = firstFail ? Number(/line (\d+)/.exec(firstFail.stderr)?.[1] ?? 0) || null : null;
+  // Best effort: a traceback line in the failing case's stderr flags the line
+  // (Python writes "line 12", Kotlin "Solution.kt:12").
+  const flagLine = firstFail
+    ? Number(/line (\d+)|\.kt:(\d+)/.exec(firstFail.stderr)?.slice(1).find(Boolean) ?? 0) || null
+    : null;
 
   if (!detail) {
     return (
@@ -281,13 +284,19 @@ export function TaskScreen({
         <section className="g-pane g-pane--editor g-enter" style={{ ['--d' as string]: '.1s' }} aria-label={t('projects.editorAria')}>
           <div className="g-tabs">
             <button type="button" className="g-tab" aria-pressed="true">
-              {detail.trackName.toLowerCase().replace(/[^a-z0-9]/g, '')}.{detail.language === 'python' ? 'py' : detail.language}
+              {detail.trackName.toLowerCase().replace(/[^a-z0-9]/g, '')}.{FILE_EXT[detail.language] ?? detail.language}
             </button>
             <span className="g-tabs__saved" data-state={saved ? 'saved' : 'editing'}>
               {saved ? t('projects.saved') : t('projects.editing')}
             </span>
           </div>
-          <CodeEditor code={code} onChange={editCode} flagLine={flagLine} ariaLabel={t('projects.editorAria')} />
+          <CodeEditor
+            code={code}
+            onChange={editCode}
+            language={detail.language}
+            flagLine={flagLine}
+            ariaLabel={t('projects.editorAria')}
+          />
           <div className="g-editor__status">
             <span>{detail.language === 'python' ? 'Python' : detail.language.charAt(0).toUpperCase() + detail.language.slice(1)}</span>
             <span>{t('projects.editorHint')}</span>
@@ -431,6 +440,8 @@ function GuideCheck({ block }: { block: Extract<GuideBlock, { type: 'check' }> }
   );
 }
 
+const FILE_EXT: Record<string, string> = { python: 'py', javascript: 'js', kotlin: 'kt' };
+
 // Editable code with a highlight layer behind a transparent textarea. Both
 // layers are absolutely stacked and share one padding scheme, so the caret
 // lands exactly on the painted text; line numbers are CSS counters on the
@@ -438,11 +449,13 @@ function GuideCheck({ block }: { block: Extract<GuideBlock, { type: 'check' }> }
 function CodeEditor({
   code,
   onChange,
+  language,
   flagLine,
   ariaLabel,
 }: {
   code: string;
   onChange: (next: string) => void;
+  language: string;
   flagLine: number | null;
   ariaLabel: string;
 }) {
@@ -466,7 +479,7 @@ function CodeEditor({
         <code>
           {lines.map((line, i) => (
             <div className={`g-ln${flagLine === i + 1 ? ' g-ln--flag' : ''}`} key={i}>
-              {highlightPython(line)}
+              {highlight(line, language)}
             </div>
           ))}
         </code>
@@ -486,17 +499,26 @@ function CodeEditor({
   );
 }
 
-// Tiny Python highlight: keywords, builtins, strings and comments. The real
-// editor (CodeMirror) can arrive later; this is the game's stand-in.
+// Tiny highlight: keywords, strings and comments. The real editor (CodeMirror)
+// can arrive later; this is the game's stand-in.
 const PY_TOKEN =
   /(#[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(def|return|if|not|in|for|len|and|or|else|True|False|None)\b|\b(\d+)\b/g;
+// Kotlin and Go share the brace family: line comments start with // and strings
+// use double quotes.
+const CURLY_KEYWORDS =
+  'fun|val|var|return|if|else|when|for|in|is|as|null|true|false|object|class|import|package|func|range|map|struct|interface|go|defer|chan|const|type|switch|case|default|nil';
+const CURLY_TOKEN = new RegExp(
+  `(\\/\\/[^\\n]*)|("(?:[^"\\\\]|\\\\.)*")|\\b(${CURLY_KEYWORDS})\\b|\\b(\\d+)\\b`,
+  'g',
+);
 
-function highlightPython(line: string): React.ReactNode {
+function highlight(line: string, language: string): React.ReactNode {
+  const token = language === 'python' ? PY_TOKEN : CURLY_TOKEN;
   const out: React.ReactNode[] = [];
   let last = 0;
   let match: RegExpExecArray | null;
-  PY_TOKEN.lastIndex = 0;
-  while ((match = PY_TOKEN.exec(line)) !== null) {
+  token.lastIndex = 0;
+  while ((match = token.exec(line)) !== null) {
     if (match.index > last) out.push(line.slice(last, match.index));
     const cls = match[1] ? 'g-c' : match[2] ? 'g-s' : match[3] ? 'g-k' : 'g-n';
     out.push(

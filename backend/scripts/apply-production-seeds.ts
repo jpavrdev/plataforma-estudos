@@ -29,6 +29,7 @@ const SEEDS = [
     "seed-sprint-python-aquecimento.ts",
     "seed-sprint-api-cadastro.ts",
     "seed-sprint-api-cadastro-go.ts",
+    "seed-sprint-api-cadastro-kotlin.ts",
     "seed-sprint-pipeline-dados.ts",
     "seed-sprint-slm-do-zero.ts",
     "seed-sprint-slm-treino.ts",

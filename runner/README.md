@@ -22,7 +22,7 @@ containers de execução sob gVisor (isolamento de kernel).
 ## Setup
 
 ```bash
-bash runner/build-images.sh   # constrói desafio-js e desafio-python no daemon
+bash runner/build-images.sh   # constrói as imagens desafio-* no daemon
 docker compose up -d runner
 ```
 
@@ -33,6 +33,21 @@ modo function, um driver chama a função pelo nome com reflexão, convertendo c
 pro tipo declarado do parâmetro; o prelude importa os pacotes básicos (fmt, strings, strconv,
 math, sort, errors, unicode, encoding/json) e os marca como usados, então o código do aluno
 não escreve imports.
+
+## Kotlin
+
+A imagem `desafio-kotlin` compila o arquivo do aluno uma vez com o compilador oficial (versão e
+checksum fixados no Dockerfile) e roda cada caso numa JVM própria. Só o formato de função: o
+aluno escreve funções de topo no arquivo `Solution.kt`, e um driver pré-compilado chama a
+função pelo nome, convertendo os argumentos JSON para os tipos declarados nos parâmetros.
+Números inteiros chegam como `Int` quando cabem, então comparam igual aos literais do código.
+O que o aluno imprime vai para o stderr; o stdout fica só com o retorno.
+
+Como a imagem compartilha o `gson.jar` com a do Java, ela nasce a partir de `runner/images`:
+
+```bash
+docker build -t desafio-kotlin -f kotlin/Dockerfile runner/images
+```
 
 ## C#
 

@@ -101,7 +101,8 @@ export async function listSprints(userId: string) {
         .select()
         .from(sprints)
         .where(eq(sprints.published, true))
-        .orderBy(asc(sprints.position));
+        // Twins of one product share the position: the oldest (Python) comes first.
+        .orderBy(asc(sprints.position), asc(sprints.createdAt));
     if (all.length === 0) return { sprints: [] };
 
     const counts = await db

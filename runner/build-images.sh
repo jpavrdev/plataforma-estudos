@@ -9,5 +9,7 @@ docker build -t desafio-js images/js
 docker build -t desafio-python images/python
 docker build -t desafio-java images/java
 docker build -t desafio-go images/go
+# A do Kotlin usa o gson.jar da pasta do Java, então o contexto é a pasta images.
+docker build -t desafio-kotlin -f kotlin/Dockerfile images
 
-echo "==> Imagens prontas: desafio-js, desafio-python, desafio-java, desafio-go"
+echo "==> Imagens prontas: desafio-js, desafio-python, desafio-java, desafio-go, desafio-kotlin"
