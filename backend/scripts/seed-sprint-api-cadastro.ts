@@ -14,6 +14,7 @@ const END_MS = (2 * 24 + 14) * 3_600_000 + 32 * 60_000;
 type SeedTest = { name: string; input: string; expectedOutput: string };
 type SeedGuideBlock =
     | { type: "text" | "code"; value: string }
+    | { type: "steps"; value: string[] }
     | { type: "check"; ask: string; options: string[]; answer: number; why: string }
     | { type: "lesson"; trail: string; module: number; lesson: number; note: string };
 type SeedTask = {
@@ -35,7 +36,7 @@ const TASKS: SeedTask[] = [
         position: 1,
         trackName: "Cadastro",
         title: "Implementar endpoint de cadastro",
-        guide: [{"type": "text", "value": "Antes de gravar qualquer coisa, um endpoint confere o que chegou: é a validação de entrada. Em Python, dados é um dicionário, e dá pra ler um campo sem risco com dados.get(\"nome\"), que devolve None quando o campo não existe."}, {"type": "code", "value": "def exemplo(dados):\n    if not dados.get(\"nome\"):\n        return {\"erro\": \"nome\"}\n    return {\"ok\": True}"}, {"type": "text", "value": "O contrato pede três retornos: 201 com o id quando tudo passa e 422 com o nome do campo que falhou. Valide na ordem: nome, e-mail, senha."}],
+        guide: [{"type": "steps", "value": ["Guarde os três campos que chegam em dados: nome, email e senha.", "Se o nome veio vazio, devolva 422 com o erro \"nome\".", "Confira o email: precisa de arroba e de um ponto depois dele. Se não passar, devolva 422 com o erro \"email\".", "Confira a senha: com menos de 8 caracteres, devolva 422 com o erro \"senha\".", "Se os três passaram, devolva 201 com o id 7."]}, {"type": "text", "value": "Antes de gravar qualquer coisa, um endpoint confere o que chegou: é a validação de entrada. Em Python, dados é um dicionário, e dá pra ler um campo sem risco com dados.get(\"nome\"), que devolve None quando o campo não existe."}, {"type": "code", "value": "def exemplo(dados):\n    if not dados.get(\"nome\"):\n        return {\"erro\": \"nome\"}\n    return {\"ok\": True}"}, {"type": "text", "value": "O contrato pede três retornos: 201 com o id quando tudo passa e 422 com o nome do campo que falhou. Valide na ordem: nome, e-mail, senha."}],
         hints: ["E-mail válido tem @ e um ponto depois dele. Dá pra conferir com \"@\" in email e procurando o ponto só na parte depois do arroba (email.split(\"@\")[-1]).", "Tamanho de string é len(). A senha precisa de pelo menos 8 caracteres."],
         description:
             "Receber os dados, validar o que chega e devolver a resposta certa pra cada caso.",
@@ -86,7 +87,7 @@ const TASKS: SeedTask[] = [
         position: 2,
         trackName: "Banco",
         title: "Guardar o usuário no banco",
-        guide: [{"type": "text", "value": "O banco chegou como lista de registros; o próximo id é só o tamanho dela mais um. O novo registro é um dicionário montado com o id novo e os campos de quem chegou."}, {"type": "code", "value": "registros = [{\"id\": 1}, {\"id\": 2}]\nproximo = len(registros) + 1   # 3"}],
+        guide: [{"type": "steps", "value": ["Descubra o próximo id: quantos registros já estão no banco, mais um.", "Monte o registro novo com esse id e o nome e o email de quem chegou.", "Devolva só o registro criado, sem mexer na lista recebida."]}, {"type": "text", "value": "O banco chegou como lista de registros; o próximo id é só o tamanho dela mais um. O novo registro é um dicionário montado com o id novo e os campos de quem chegou."}, {"type": "code", "value": "registros = [{\"id\": 1}, {\"id\": 2}]\nproximo = len(registros) + 1   # 3"}],
         hints: ["len(banco) devolve quantos registros já existem.", "Monte o retorno juntando o id novo com os campos de dados: {\"id\": ..., \"nome\": dados[\"nome\"], ...}."],
         description: "Salvar quem passou na validação e devolver o registro criado com o id certo.",
         points: 3,
@@ -134,7 +135,7 @@ const TASKS: SeedTask[] = [
         position: 3,
         trackName: "E-mail",
         title: "Barrar e-mail repetido",
-        guide: [{"type": "text", "value": "ANA@x.com e ana@x.com precisam ser o mesmo e-mail. Essa conta se chama normalização: tirar os espaços das pontas com .strip() e passar pra minúsculas com .lower() antes de comparar."}, {"type": "code", "value": "\"  Ana@X.com \".strip().lower()   # \"ana@x.com\""}],
+        guide: [{"type": "steps", "value": ["Arrume o email recebido: tire os espaços das pontas e passe tudo para minúsculo.", "Percorra os emails do banco, um por vez.", "Em cada um, arrume do mesmo jeito e compare com o que chegou.", "Achou um igual? Devolva True na hora. Chegou ao fim sem achar? Devolva False."]}, {"type": "text", "value": "ANA@x.com e ana@x.com precisam ser o mesmo e-mail. Essa conta se chama normalização: tirar os espaços das pontas com .strip() e passar pra minúsculas com .lower() antes de comparar."}, {"type": "code", "value": "\"  Ana@X.com \".strip().lower()   # \"ana@x.com\""}],
         hints: ["Normalize o e-mail recebido E os e-mails do banco antes de comparar.", "Uma lista comprehension resolve: email_limpo in [e.strip().lower() for e in banco]."],
         description: "Se o e-mail já existe no banco, o cadastro não pode passar.",
         points: 3,
@@ -182,7 +183,7 @@ const TASKS: SeedTask[] = [
         position: 4,
         trackName: "Hash",
         title: "Proteger a senha com hash",
-        guide: [{"type": "text", "value": "Hash é embaralhar a senha num número que não dá pra voltar atrás. O time já escolheu o algoritmo, o djb2: começa em 5381 e, a cada caractere do texto \"salt:senha\", vira (h * 33 + código do caractere) % 1000003. O código de um caractere é ord(c)."}, {"type": "code", "value": "h = 5381\nfor c in \"abc:segredo\":\n    h = (h * 33 + ord(c)) % 1000003"}],
+        guide: [{"type": "steps", "value": ["Monte o texto que será embaralhado: o salt, depois dois pontos, depois a senha.", "Comece a conta com h valendo 5381.", "Percorra o texto caractere por caractere: a cada um, h vira (h * 33 + código do caractere) % 1000003.", "Devolva o h do fim. Para conferir: a senha \"segredo123\" com o salt \"abc\" dá 141879."]}, {"type": "text", "value": "Hash é embaralhar a senha num número que não dá pra voltar atrás. O time já escolheu o algoritmo, o djb2: começa em 5381 e, a cada caractere do texto \"salt:senha\", vira (h * 33 + código do caractere) % 1000003. O código de um caractere é ord(c)."}, {"type": "code", "value": "h = 5381\nfor c in \"abc:segredo\":\n    h = (h * 33 + ord(c)) % 1000003"}],
         hints: ["Monte o texto na ordem combinada: salt + \":\" + senha.", "O % 1000003 acontece a cada passo do laço, não só no final."],
         description: "Guardar a senha protegida: nunca em texto puro, sempre com salt.",
         points: 5,
@@ -232,7 +233,7 @@ const TASKS: SeedTask[] = [
         position: 5,
         trackName: "Login",
         title: "Endpoint de login",
-        guide: [{"type": "text", "value": "Login é achar o usuário e conferir a senha. O banco traz o hash gravado; a senha tentada só confere se hash_senha(senha, \"padrao\") bater com ele. E-mail maiúsculo entra normal: normalize antes de comparar, como na task do e-mail repetido."}],
+        guide: [{"type": "steps", "value": ["Arrume o email recebido, sem espaços nas pontas e em minúsculo.", "Percorra os registros do banco até achar um com esse email (também arrumado).", "Achou? Calcule o hash da senha tentada com o salt \"padrao\" (a função hash_senha da task anterior) e compare com o hash gravado.", "Hash igual: devolva 200 com a sessão. Usuário não achado ou hash diferente: devolva o mesmo 401 de credenciais."]}, {"type": "text", "value": "Login é achar o usuário e conferir a senha. O banco traz o hash gravado; a senha tentada só confere se hash_senha(senha, \"padrao\") bater com ele. E-mail maiúsculo entra normal: normalize antes de comparar, como na task do e-mail repetido."}],
         hints: ["Percorra o banco com for u in banco: e compare u[\"email\"] normalizado com o e-mail recebido normalizado.", "Usuário não achado ou hash diferente dão o MESMO 401: é de propósito, pra não entregar quais e-mails existem."],
         description: "Autenticar quem já tem conta e devolver a sessão.",
         points: 5,
@@ -288,7 +289,7 @@ def login(banco, email, senha):
         position: 6,
         trackName: "Normalizar",
         title: "Normalizar o e-mail",
-        guide: [{"type": "text", "value": "ANA@x.com e ana@x.com são a mesma pessoa, e o banco precisa concordar. A conta de arrumação se chama normalização: tirar os espaços das pontas com .strip() e passar pra minúsculas com .lower(). Essa task vira peça de todas as outras: login, e-mail repetido e relatório dependem dela."}, {"type": "code", "value": "\"  Ana@X.COM \".strip().lower()   # \"ana@x.com\""}],
+        guide: [{"type": "steps", "value": ["Tire os espaços das pontas do email.", "Passe o resultado tudo para minúsculo.", "Devolva o email arrumado. Espaço no meio, se existir, fica como está."]}, {"type": "text", "value": "ANA@x.com e ana@x.com são a mesma pessoa, e o banco precisa concordar. A conta de arrumação se chama normalização: tirar os espaços das pontas com .strip() e passar pra minúsculas com .lower(). Essa task vira peça de todas as outras: login, e-mail repetido e relatório dependem dela."}, {"type": "code", "value": "\"  Ana@X.COM \".strip().lower()   # \"ana@x.com\""}],
         hints: ["Duas chamadas encadeadas resolvem: .strip().lower().", "Espaço no meio do e-mail não é das pontas: fica como está."],
         description: "Uma função só de arrumação: e-mail sempre minúsculo e sem espaços nas pontas.",
         points: 3,
@@ -316,7 +317,7 @@ def login(banco, email, senha):
         position: 7,
         trackName: "Força",
         title: "Senha forte de verdade",
-        guide: [{"type": "text", "value": "Tamanho sozinho não faz força: senha123passou é comprida e fraca. A regra do time: pelo menos 8 caracteres, com pelo menos uma letra E um dígito. Duas perguntas com any() respondem: existe caractere que é letra? existe que é dígito?"}, {"type": "code", "value": "any(c.isalpha() for c in senha)   # tem letra?\nany(c.isdigit() for c in senha)   # tem digito?"}, {"type": "check", "ask": "Por que exigir letra E dígito, se a senha já tem 8 caracteres?", "options": ["Porque senhas longas são sempre seguras", "Porque ataques de dicionário testam palavras, e números puros são datas e sequências fáceis", "Porque o banco só aceita senhas mistas"], "answer": 1, "why": "Comprimento complica força bruta, mas dicionários de senhas vazadas são palavras e variações; misturar classes escapa das listas prontas."}],
+        guide: [{"type": "steps", "value": ["Primeiro o tamanho: com menos de 8 caracteres, já devolve False.", "Percorra a senha e veja se aparece pelo menos uma letra.", "Veja também se aparece pelo menos um dígito.", "Só devolva True se a senha tem as duas coisas: letra e dígito."]}, {"type": "text", "value": "Tamanho sozinho não faz força: senha123passou é comprida e fraca. A regra do time: pelo menos 8 caracteres, com pelo menos uma letra E um dígito. Duas perguntas com any() respondem: existe caractere que é letra? existe que é dígito?"}, {"type": "code", "value": "any(c.isalpha() for c in senha)   # tem letra?\nany(c.isdigit() for c in senha)   # tem digito?"}, {"type": "check", "ask": "Por que exigir letra E dígito, se a senha já tem 8 caracteres?", "options": ["Porque senhas longas são sempre seguras", "Porque ataques de dicionário testam palavras, e números puros são datas e sequências fáceis", "Porque o banco só aceita senhas mistas"], "answer": 1, "why": "Comprimento complica força bruta, mas dicionários de senhas vazadas são palavras e variações; misturar classes escapa das listas prontas."}],
         hints: ["Primeiro o tamanho: len(senha) < 8 já reprova.", "Depois as duas perguntas do any(), unidas com and."],
         description: "A regra de força que o cadastro passou a cobrar: tamanho, letra e dígito.",
         points: 5,
@@ -344,7 +345,7 @@ def login(banco, email, senha):
         position: 8,
         trackName: "Username",
         title: "Username disponível",
-        guide: [{"type": "text", "value": "Username é identidade pública, e identidade pública é case-insensitive: Ana e ana brigam pelo mesmo lugar. A consulta normaliza os dois lados antes de comparar, como a task do e-mail ensinou."}, {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 1, "note": "Consultar disponibilidade sem criar nada é um GET: leitura que não muda o servidor, o método dessa aula."}],
+        guide: [{"type": "steps", "value": ["Arrume o username recebido: sem espaços nas pontas e em minúsculo.", "Percorra os registros do banco e tire o username de cada um.", "Algum username (arrumado do mesmo jeito) é igual ao recebido? Devolva False: já está em uso.", "Se ninguém usa, devolva True."]}, {"type": "text", "value": "Username é identidade pública, e identidade pública é case-insensitive: Ana e ana brigam pelo mesmo lugar. A consulta normaliza os dois lados antes de comparar, como a task do e-mail ensinou."}, {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 1, "note": "Consultar disponibilidade sem criar nada é um GET: leitura que não muda o servidor, o método dessa aula."}],
         hints: ["Normalize o username recebido E os do banco antes de comparar.", "all() com a comparação de todos os registros devolve a disponibilidade de uma vez."],
         description: "Consultar se um username está livre no banco, sem se importar com maiúsculas.",
         points: 3,
@@ -372,7 +373,7 @@ def login(banco, email, senha):
         position: 9,
         trackName: "Troca",
         title: "Trocar a senha",
-        guide: [{"type": "text", "value": "Trocar senha tem regra de segurança: pedir a antiga. O fluxo confere o hash da senha antiga com o hash gravado (djb2 com salt padrao, o contrato da task 4); só com a antiga certa a nova é aceita, e ela precisa ser forte. Três respostas: 401 com senha_antiga, 422 com senha, ou 200 com o hash novo."}, {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 3, "note": "Trocar um campo do recurso é atualização parcial: o PATCH dessa aula, em contraste com o PUT que troca tudo."}, {"type": "code", "value": "# conferindo a antiga:\n# hash_senha(antiga, \"padrao\") != usuario[\"hash\"] -> 401"}],
+        guide: [{"type": "steps", "value": ["Calcule o hash da senha antiga com o salt \"padrao\" e compare com o hash gravado no usuário.", "Antiga errada? Devolva 401 com o erro \"senha_antiga\" e pare aí.", "Antiga certa: confira se a senha nova é forte com a função senha_forte, que você já fez.", "Nova fraca? Devolva 422 com o erro \"senha\".", "Tudo certo: devolva 200 com o hash da senha nova, calculado com o salt \"padrao\"."]}, {"type": "text", "value": "Trocar senha tem regra de segurança: pedir a antiga. O fluxo confere o hash da senha antiga com o hash gravado (djb2 com salt padrao, o contrato da task 4); só com a antiga certa a nova é aceita, e ela precisa ser forte. Três respostas: 401 com senha_antiga, 422 com senha, ou 200 com o hash novo."}, {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 3, "note": "Trocar um campo do recurso é atualização parcial: o PATCH dessa aula, em contraste com o PUT que troca tudo."}, {"type": "code", "value": "# conferindo a antiga:\n# hash_senha(antiga, \"padrao\") != usuario[\"hash\"] -> 401"}],
         hints: ["Reimplemente o djb2 aqui (ou copie da task 4): mesma conta, mesmo salt padrao.", "Valide na ordem: antiga primeiro (401), depois a força da nova (422), por fim 200 com o hash novo."],
         description: "Autenticar a antiga, exigir força na nova e devolver o hash que será gravado.",
         points: 5,
@@ -401,7 +402,7 @@ def login(banco, email, senha):
         position: 10,
         trackName: "Relatório",
         title: "Fechar o relatório do banco",
-        guide: [{"type": "text", "value": "O produto fecha com um relatório: quantas contas existem e como se espalham por domínio de e-mail. Percorra o banco, normalize cada e-mail, corte o que vem depois do arroba e conte por domínio no dicionário de sempre."}, {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 1, "note": "Relatório é leitura: o GET da aula, que devolve estado sem mudar nada."}, {"type": "code", "value": "email.split(\"@\")[-1]   # o dominio"}],
+        guide: [{"type": "steps", "value": ["Comece com um dicionário vazio de domínios e percorra o banco.", "De cada registro, arrume o email e corte o que vem depois do arroba: esse é o domínio.", "Some 1 na contagem desse domínio, começando de 0 na primeira vez que ele aparece.", "Devolva o total de registros e o conjunto de domínios com suas contagens."]}, {"type": "text", "value": "O produto fecha com um relatório: quantas contas existem e como se espalham por domínio de e-mail. Percorra o banco, normalize cada e-mail, corte o que vem depois do arroba e conte por domínio no dicionário de sempre."}, {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 1, "note": "Relatório é leitura: o GET da aula, que devolve estado sem mudar nada."}, {"type": "code", "value": "email.split(\"@\")[-1]   # o dominio"}],
         hints: ["Total é len(banco); domínio é o que vem depois do último arroba.", "Conte os domínios em ordem de primeira aparição, com o dicionário incremental."],
         description: "O relatório final: total de contas e contagem por domínio de e-mail.",
         points: 5,

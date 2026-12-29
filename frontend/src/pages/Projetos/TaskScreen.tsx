@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ClockExam, Play, X } from '../../components/Icons';
 import {
@@ -12,6 +12,7 @@ import {
   type SprintTaskView,
 } from '../../services/sprints';
 import { BitGuide } from './BitGuide';
+import { TaskEditor } from './TaskEditor';
 import { useCountdown } from './useCountdown';
 
 // The run reply animates one case at a time (T3/T4/T5), straight from the spec.
@@ -19,10 +20,12 @@ const CASE_MS = 560;
 
 type TestState = 'idle' | 'run' | 'pass' | 'fail';
 
-// Screen 2 of the sprint game: the task. The spec the PO wrote on the left,
-// the editor in the middle (persisted to the engine), the tests on the right
-// running for real on the runner; each criterion lights up with the case that
-// proves it.
+const FILE_EXT: Record<string, string> = { python: 'py', javascript: 'js', kotlin: 'kt' };
+
+// Screen 2 of the sprint game: the task. On the left the instructions (what to
+// do, in order) and, below them, the concept behind the task; the editor in the
+// middle (persisted to the engine); the tests on the right, running for real on
+// the runner. Each test row shows the criterion it proves.
 export function TaskScreen({
   taskId,
   deadline,
@@ -90,6 +93,9 @@ export function TaskScreen({
       ? t('projects.daviFail')
       : t('projects.daviIdle', { total });
   const perCaseMs = lastRun ? Math.max(1, Math.round(lastRun.timeMs / Math.max(1, total))) : 0;
+  // The guide opens with the steps; the remaining blocks are the concept.
+  const steps = detail?.guide.flatMap((block) => (block.type === 'steps' ? block.value : [])) ?? [];
+  const concepts = detail?.guide.filter((block) => block.type !== 'steps') ?? [];
 
   function editCode(next: string) {
     setCode(next);
@@ -134,11 +140,16 @@ export function TaskScreen({
   }
 
   const firstFail = lastRun?.cases.find((c) => !c.passed) ?? null;
-  // Best effort: a traceback line in the failing case's stderr flags the line
-  // (Python writes "line 12", Kotlin "Solution.kt:12").
-  const flagLine = firstFail
-    ? Number(/line (\d+)|\.kt:(\d+)/.exec(firstFail.stderr)?.slice(1).find(Boolean) ?? 0) || null
-    : null;
+  // Best effort: the failing case's stderr says where the error happened. Kotlin
+  // prints "Solution.kt:12"; a Python traceback lists the runner's own line first,
+  // so the last frame is the one inside the student's code.
+  const flagLine = (() => {
+    if (!firstFail) return null;
+    const kotlin = /\.kt:(\d+)/.exec(firstFail.stderr);
+    if (kotlin) return Number(kotlin[1]) || null;
+    const frames = [...firstFail.stderr.matchAll(/line (\d+), in /g)];
+    return frames.length > 0 ? Number(frames[frames.length - 1][1]) || null : null;
+  })();
 
   if (!detail) {
     return (
@@ -202,8 +213,9 @@ export function TaskScreen({
       </div>
 
       <div className="g-task">
-        {/* Specification. Bit delivers the PO's actual ask for this task. */}
-        <section className="g-pane g-pane--spec g-tile g-enter" aria-labelledby="g-spec-h">
+        {/* Instructions. Bit delivers the PO's actual ask for this task. This block
+            stays short so that, stacked on a phone, the editor follows right after. */}
+        <section className="g-pane g-pane--spec g-tile g-enter" aria-labelledby="g-steps-h">
           <BitGuide
             line={t('projects.bitTaskAsk', { ask: detail.description })}
             cheer={allPassed}
@@ -211,58 +223,35 @@ export function TaskScreen({
             mascotSize={64}
             enter={false}
           />
-          <div className="g-pane__head">
-            <span className="g-label">{t('projects.specLabel')}</span>
-            <h2 id="g-spec-h">{t('projects.specTitle')}</h2>
-          </div>
-
-          {/* Teaching layer: the concept, an example, and where to start.
-              A task must not demand knowledge it did not teach. */}
-          {detail.guide.length > 0 && (
-            <details className="g-guide" open>
-              <summary>
-                <span className="g-label">{t('projects.guideLabel')}</span>
-                <ChevronDown size={15} aria-hidden="true" />
-              </summary>
-              <div className="g-guide__body">
-                {detail.guide.map((block, i) =>
-                  block.type === 'code' ? (
-                    <pre className="g-guide__code" key={i}>{block.value}</pre>
-                  ) : block.type === 'check' ? (
-                    <GuideCheck block={block} key={i} />
-                  ) : block.type === 'lesson' ? (
-                    <GuideLesson block={block} key={i} />
-                  ) : (
-                    <p className="g-guide__text" key={i}>{block.value}</p>
-                  ),
-                )}
+          {steps.length > 0 && (
+            <>
+              <div className="g-pane__head">
+                <span className="g-label">{t('projects.stepsLabel')}</span>
+                <h2 id="g-steps-h">{t('projects.stepsTitle')}</h2>
               </div>
-            </details>
+              <ol className="g-steps">
+                {steps.map((step, i) => (
+                  <li className="g-step" key={i}>
+                    <span className="g-step__num" aria-hidden="true">{i + 1}</span>
+                    <span className="g-step__text">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
-
-          <ol className="g-crits">
-            {detail.criteria.map((crit, i) => (
-              <li className="g-crit" data-state={states[i] ?? 'idle'} key={crit}>
-                <span className="g-mk" aria-hidden="true">
-                  <span className="g-mk__num">{i + 1}</span>
-                  <span className="g-mk__ok"><Check size={13} /></span>
-                  <span className="g-mk__no"><X size={12} /></span>
-                </span>
-                <span className="g-crit__text">{crit}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="g-pane__foot g-base">
-            <span className="g-label">{t('projects.fromPreviousLabel')}</span>
-            <div className="g-base__chips">
-              {previousTasks.map((task) => (
-                <span className="g-ok-chip" key={task.id}>
-                  <Check size={13} aria-hidden="true" />
-                  <span>Task {task.position} · {task.trackName}</span>
-                </span>
-              ))}
+          {previousTasks.length > 0 && (
+            <div className="g-pane__foot g-base">
+              <span className="g-label">{t('projects.fromPreviousLabel')}</span>
+              <div className="g-base__chips">
+                {previousTasks.map((task) => (
+                  <span className="g-ok-chip" key={task.id}>
+                    <Check size={13} aria-hidden="true" />
+                    <span>Task {task.position} · {task.trackName}</span>
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Progressive hints: revealed one at a time, only when asked. */}
           {detail.hints.length > 0 && (
@@ -280,6 +269,32 @@ export function TaskScreen({
           )}
         </section>
 
+        {/* Teaching layer: the concept, an example, and where it was taught.
+            A task must not demand knowledge it did not teach. */}
+        {concepts.length > 0 && (
+          <section className="g-pane g-pane--understand g-tile g-enter" aria-label={t('projects.guideLabel')}>
+            <details className="g-guide" open>
+              <summary>
+                <span className="g-label">{t('projects.guideLabel')}</span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </summary>
+              <div className="g-guide__body">
+                {concepts.map((block, i) =>
+                  block.type === 'code' ? (
+                    <pre className="g-guide__code" key={i}>{block.value}</pre>
+                  ) : block.type === 'check' ? (
+                    <GuideCheck block={block} key={i} />
+                  ) : block.type === 'lesson' ? (
+                    <GuideLesson block={block} key={i} />
+                  ) : (
+                    <p className="g-guide__text" key={i}>{block.value}</p>
+                  ),
+                )}
+              </div>
+            </details>
+          </section>
+        )}
+
         {/* Editor */}
         <section className="g-pane g-pane--editor g-enter" style={{ ['--d' as string]: '.1s' }} aria-label={t('projects.editorAria')}>
           <div className="g-tabs">
@@ -290,7 +305,7 @@ export function TaskScreen({
               {saved ? t('projects.saved') : t('projects.editing')}
             </span>
           </div>
-          <CodeEditor
+          <TaskEditor
             code={code}
             onChange={editCode}
             language={detail.language}
@@ -303,7 +318,7 @@ export function TaskScreen({
           </div>
         </section>
 
-        {/* Tests */}
+        {/* Tests. Each row names the criterion it proves. */}
         <section className="g-pane g-pane--tests g-tile g-enter" style={{ ['--d' as string]: '.2s' }} aria-labelledby="g-tests-h">
           <div className="g-tests__head">
             <div className="g-pane__head">
@@ -326,7 +341,7 @@ export function TaskScreen({
                   <span className="g-mk__ok"><Check size={13} /></span>
                   <span className="g-mk__no"><X size={12} /></span>
                 </span>
-                <span className="g-trow__name">{test.name}</span>
+                <span className="g-trow__name">{detail.criteria[i] ?? test.name}</span>
                 <span className="g-trow__ms">
                   {states[i] === 'pass' || states[i] === 'fail' ? `${perCaseMs} ms` : ''}
                 </span>
@@ -438,96 +453,4 @@ function GuideCheck({ block }: { block: Extract<GuideBlock, { type: 'check' }> }
       )}
     </div>
   );
-}
-
-const FILE_EXT: Record<string, string> = { python: 'py', javascript: 'js', kotlin: 'kt' };
-
-// Editable code with a highlight layer behind a transparent textarea. Both
-// layers are absolutely stacked and share one padding scheme, so the caret
-// lands exactly on the painted text; line numbers are CSS counters on the
-// painted layer, which keeps the two layers from ever drifting apart.
-function CodeEditor({
-  code,
-  onChange,
-  language,
-  flagLine,
-  ariaLabel,
-}: {
-  code: string;
-  onChange: (next: string) => void;
-  language: string;
-  flagLine: number | null;
-  ariaLabel: string;
-}) {
-  const areaRef = useRef<HTMLTextAreaElement>(null);
-  const hlRef = useRef<HTMLPreElement>(null);
-
-  const lines = useMemo(() => code.split('\n'), [code]);
-
-  function syncScroll() {
-    const area = areaRef.current;
-    if (!area) return;
-    if (hlRef.current) {
-      hlRef.current.scrollTop = area.scrollTop;
-      hlRef.current.scrollLeft = area.scrollLeft;
-    }
-  }
-
-  return (
-    <div className="g-code-wrap">
-      <pre className="g-hl" ref={hlRef} aria-hidden="true">
-        <code>
-          {lines.map((line, i) => (
-            <div className={`g-ln${flagLine === i + 1 ? ' g-ln--flag' : ''}`} key={i}>
-              {highlight(line, language)}
-            </div>
-          ))}
-        </code>
-      </pre>
-      <textarea
-        className="g-code-input"
-        ref={areaRef}
-        value={code}
-        onChange={(e) => onChange(e.target.value)}
-        onScroll={syncScroll}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        aria-label={ariaLabel}
-      />
-    </div>
-  );
-}
-
-// Tiny highlight: keywords, strings and comments. The real editor (CodeMirror)
-// can arrive later; this is the game's stand-in.
-const PY_TOKEN =
-  /(#[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(def|return|if|not|in|for|len|and|or|else|True|False|None)\b|\b(\d+)\b/g;
-// Kotlin and Go share the brace family: line comments start with // and strings
-// use double quotes.
-const CURLY_KEYWORDS =
-  'fun|val|var|return|if|else|when|for|in|is|as|null|true|false|object|class|import|package|func|range|map|struct|interface|go|defer|chan|const|type|switch|case|default|nil';
-const CURLY_TOKEN = new RegExp(
-  `(\\/\\/[^\\n]*)|("(?:[^"\\\\]|\\\\.)*")|\\b(${CURLY_KEYWORDS})\\b|\\b(\\d+)\\b`,
-  'g',
-);
-
-function highlight(line: string, language: string): React.ReactNode {
-  const token = language === 'python' ? PY_TOKEN : CURLY_TOKEN;
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  let match: RegExpExecArray | null;
-  token.lastIndex = 0;
-  while ((match = token.exec(line)) !== null) {
-    if (match.index > last) out.push(line.slice(last, match.index));
-    const cls = match[1] ? 'g-c' : match[2] ? 'g-s' : match[3] ? 'g-k' : 'g-n';
-    out.push(
-      <span className={cls} key={match.index}>
-        {match[0]}
-      </span>,
-    );
-    last = match.index + match[0].length;
-  }
-  if (last < line.length) out.push(line.slice(last));
-  return out.length ? out : ' ';
 }

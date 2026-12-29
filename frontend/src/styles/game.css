@@ -866,8 +866,37 @@ a.g-lesson__link:hover { border-color: var(--g-purple); transform: translateY(-1
   min-width: 0;
 }
 .g-pane { min-width: 0; display: flex; flex-direction: column; }
-.g-pane--spec { flex: 1 1 320px; gap: 16px; padding: 18px; }
-.g-pane--tests { flex: 1 1 320px; gap: 14px; padding: 18px; }
+/* Stacked (phones): ask and steps, then the editor right away, then the tests,
+   and only then the long explanation. */
+.g-pane--spec { flex: 1 1 320px; gap: 16px; padding: 18px; order: 1; }
+.g-pane--understand { flex: 1 1 320px; order: 4; }
+.g-pane--tests { flex: 1 1 320px; gap: 14px; padding: 18px; order: 3; }
+.g-pane--understand .g-guide { border: 0; border-radius: 18px; }
+.g-pane--editor { order: 2; }
+/* Wide screens: instructions and explanation share the left column, and the
+   editor and the tests stay pinned in view while that column scrolls. */
+@media (min-width: 1200px) {
+  .g-task {
+    display: grid;
+    grid-template-columns: minmax(300px, 1fr) minmax(420px, 2.2fr) minmax(300px, 1fr);
+    grid-template-areas:
+      'spec editor tests'
+      'understand editor tests';
+    align-content: start;
+    align-items: start;
+  }
+  .g-pane--spec, .g-pane--understand, .g-pane--editor, .g-pane--tests { order: 0; }
+  .g-pane--spec { grid-area: spec; }
+  .g-pane--understand { grid-area: understand; }
+  .g-pane--editor { grid-area: editor; position: sticky; top: 12px; height: calc(100dvh - 150px); min-height: 460px; }
+  .g-pane--tests {
+    grid-area: tests;
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 150px);
+    overflow: auto;
+  }
+}
 .g-pane--editor {
   flex: 2.2 1 480px;
   overflow: hidden;
@@ -904,9 +933,9 @@ a.g-lesson__link:hover { border-color: var(--g-purple); transform: translateY(-1
 .g-msg { display: flex; align-items: flex-start; gap: 10px; }
 .g-msg__body { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 
-/* criteria (each lights up with the test that proves it) */
-.g-crits { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.g-crit {
+/* steps (what to do, in order) */
+.g-steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.g-step {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -916,11 +945,22 @@ a.g-lesson__link:hover { border-color: var(--g-purple); transform: translateY(-1
   background: var(--g-card);
   font-size: 14px;
   line-height: 1.45;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
-.g-crit__text { padding-top: 2px; }
-.g-crit[data-state='pass'] { background: var(--g-ok-tint); border-color: var(--g-ok-line); }
-.g-crit[data-state='fail'] { background: var(--g-bad-tint, #fbe8da); border-color: var(--g-bad-line, #e7a57e); }
+.g-step__num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--g-lilac);
+  border: 1.5px solid var(--g-lilac-line);
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--g-purple-text);
+}
+.g-step__text { min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }
 
 /* state marker: number/empty -> spinning -> check or X */
 .g-mk {
@@ -945,7 +985,6 @@ a.g-lesson__link:hover { border-color: var(--g-purple); transform: translateY(-1
 [data-state='fail'] > .g-mk .g-mk__num { display: none; }
 [data-state='pass'] > .g-mk .g-mk__ok { display: block; }
 [data-state='fail'] > .g-mk .g-mk__no { display: block; }
-.g-pane--spec .g-mk { margin-top: 1px; }
 
 /* editor */
 .g-tabs {
@@ -982,71 +1021,13 @@ a.g-lesson__link:hover { border-color: var(--g-purple); transform: translateY(-1
 .g-tabs__saved::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--g-mint); }
 .g-tabs__saved[data-state='editing']::before { background: var(--g-peach, #ffb088); }
 
-.g-code-wrap {
-  position: relative;
-  flex: 1;
-  min-height: 380px;
-  counter-reset: ln;
-  font-family: var(--font-code);
-  font-size: 13.5px;
-  line-height: 23px;
-}
-.g-hl {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 14px 16px 14px 8px;
-  overflow: hidden;
-  white-space: pre;
-  font: inherit;
-  color: #ede6f5;
-}
-/* Block, not flex: flex would drop whitespace-only text nodes between the
-   highlight spans and fuse tokens like "returnErr". */
-.g-ln { display: block; position: relative; min-height: 23px; padding-left: 48px; counter-increment: ln; }
-.g-ln::before {
-  content: counter(ln);
-  position: absolute;
-  left: 8px;
-  width: 36px;
-  padding-right: 12px;
-  text-align: right;
-  color: #9a8dae;
-  user-select: none;
-}
-/* T5 · the failing line gets flagged */
-.g-ln--flag {
+/* CodeMirror fills the pane; its own theme lives in TaskEditor.tsx. */
+.g-editor { position: relative; flex: 1; min-height: 380px; }
+/* The line a runtime error points at */
+.g-editor-flag {
   background: rgba(255, 176, 136, 0.13);
   box-shadow: inset 3px 0 0 var(--g-peach);
 }
-.g-ln--flag::before { color: var(--g-peach); font-weight: 700; }
-.g-k { color: var(--g-violet); }
-.g-t { color: #8fe3bd; }
-.g-s { color: #ffb48c; }
-.g-c { color: #9a8dae; }
-.g-n { color: var(--g-violet-2); }
-/* The textarea sits on the painted layer; its padding-left must match the
-   painted text origin (8px of pane padding + 48px of line number). */
-.g-code-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 14px 16px 14px 56px;
-  border: 0;
-  background: transparent;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: var(--g-violet);
-  font: inherit;
-  line-height: 23px;
-  white-space: pre;
-  overflow: auto;
-  resize: none;
-  outline: none;
-  tab-size: 4;
-}
-.g-code-input::selection { background: rgba(124, 58, 237, 0.35); -webkit-text-fill-color: transparent; }
 .g-editor__status {
   display: flex;
   align-items: center;
@@ -1077,23 +1058,24 @@ a.g-lesson__link:hover { border-color: var(--g-purple); transform: translateY(-1
 .g-seg[data-state='pass'] { background: var(--g-ok); }
 .g-seg[data-state='fail'] { background: var(--g-bad, #d9651f); }
 .g-trows { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+/* Each row names the criterion its test proves, so the text is prose. */
 .g-trow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 10px;
   border: 1.5px solid var(--g-line-faint);
   background: var(--g-card);
-  font-family: var(--font-code);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 13.5px;
+  line-height: 1.45;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 .g-trow[data-state='run'] { background: var(--g-lilac-soft, #efe6fc); border-color: var(--g-lilac-line); }
 .g-trow[data-state='fail'] { background: var(--g-bad-tint, #fbe8da); border-color: var(--g-bad-line, #e7a57e); }
+.g-trow .g-mk { margin-top: 1px; }
 .g-trow__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.g-trow__ms { font-size: 11.5px; color: var(--g-muted); }
+.g-trow__ms { flex: none; margin-top: 5px; font-size: 11.5px; color: var(--g-muted); }
 .g-result {
   padding: 12px 14px;
   border-radius: 12px;
