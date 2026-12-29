@@ -51,11 +51,13 @@ export type SprintData = {
   ranking: RankEntry[];
 };
 
-// The teaching layer travels as blocks: prose, a code sample, a checkpoint
-// question the student answers before coding (with its explanation), or a
-// pointer to the class where the concept was taught (resolved by the API).
+// The teaching layer travels as blocks: the steps to follow, prose, a code
+// sample, a checkpoint question the student answers before coding (with its
+// explanation), or a pointer to the class where the concept was taught
+// (resolved by the API).
 export type GuideBlock =
   | { type: 'text' | 'code'; value: string }
+  | { type: 'steps'; value: string[] }
   | { type: 'check'; ask: string; options: string[]; answer: number; why: string }
   | {
       type: 'lesson';

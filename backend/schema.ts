@@ -1413,6 +1413,7 @@ export const userSprintTaskStatus = pgEnum("user_sprint_task_status", [
 // real ids on read, so content stays id-free and portable).
 export type SprintGuideBlock =
     | { type: "text" | "code"; value: string }
+    | { type: "steps"; value: string[] }
     | { type: "check"; ask: string; options: string[]; answer: number; why: string }
     | { type: "lesson"; trail: string; module: number; lesson: number; note: string };
 

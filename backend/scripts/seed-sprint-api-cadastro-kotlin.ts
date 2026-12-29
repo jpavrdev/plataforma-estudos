@@ -17,6 +17,7 @@ const END_MS = (3 * 24 + 6) * 3_600_000;
 type SeedTest = { name: string; input: string; expectedOutput: string };
 type SeedGuideBlock =
     | { type: "text" | "code"; value: string }
+    | { type: "steps"; value: string[] }
     | { type: "check"; ask: string; options: string[]; answer: number; why: string }
     | { type: "lesson"; trail: string; module: number; lesson: number; note: string };
 type SeedTask = {
@@ -39,6 +40,13 @@ const TASKS: SeedTask[] = [
         trackName: "Cadastro",
         title: "Implementar endpoint de cadastro",
         guide: [
+            {"type": "steps", "value": [
+                "Guarde os três campos que chegam em dados: nome, email e senha.",
+                "Se o nome veio vazio, devolva 422 com o erro \"nome\".",
+                "Confira o email: precisa de arroba e de um ponto depois dele. Se não passar, devolva 422 com o erro \"email\".",
+                "Confira a senha: com menos de 8 caracteres, devolva 422 com o erro \"senha\".",
+                "Se os três passaram, devolva 201 com o id 7."
+            ]},
             {"type": "text", "value": "Antes de gravar qualquer coisa, um endpoint confere o que chegou: é a validação de entrada. O JSON chega como Map<String, Any?>: cada campo é uma chave, e o valor pode ser de qualquer tipo. Por isso dados[\"nome\"] devolve Any?, não String. A conversão segura dados[\"nome\"] as? String devolve a string, ou null quando o campo não é texto; o operador Elvis ?: entra em cena quando dá null."},
             {"type": "lesson", "trail": "Protocolos da Web", "module": 4, "lesson": 4, "note": "422 é a forma de dizer que o erro é do cliente: a aula cobre a classe 4xx inteira."},
             {"type": "code", "value": 'val nome = dados["nome"] as? String ?: ""\nif (nome.isEmpty()) {\n    return mapOf("status" to 422, "erro" to "nome")\n}'},
@@ -75,6 +83,11 @@ const TASKS: SeedTask[] = [
         trackName: "Banco",
         title: "Guardar o usuário no banco",
         guide: [
+            {"type": "steps", "value": [
+                "Descubra o próximo id: quantos registros já estão no banco, mais um.",
+                "Monte o registro novo com esse id e o nome e o email de quem chegou.",
+                "Devolva só o registro criado, sem mexer na lista recebida."
+            ]},
             {"type": "text", "value": "O banco chegou como lista de registros; o próximo id é só o tamanho dela mais um: banco.size + 1. O novo registro é um map montado com mapOf, juntando o id novo e os campos de quem chegou."},
             {"type": "code", "value": 'val id = banco.size + 1\nreturn mapOf("id" to id, "nome" to dados["nome"])'},
         ],
@@ -107,6 +120,12 @@ const TASKS: SeedTask[] = [
         trackName: "E-mail",
         title: "Barrar e-mail repetido",
         guide: [
+            {"type": "steps", "value": [
+                "Arrume o email recebido: tire os espaços das pontas e passe tudo para minúsculo.",
+                "Percorra os emails do banco, um por vez.",
+                "Em cada um, arrume do mesmo jeito e compare com o que chegou.",
+                "Achou um igual? Devolva true na hora. Chegou ao fim sem achar? Devolva false."
+            ]},
             {"type": "text", "value": "ANA@x.com e ana@x.com precisam ser o mesmo e-mail. Essa conta se chama normalização: tirar os espaços das pontas com trim() e passar pra minúsculas com lowercase() antes de comparar."},
             {"type": "code", "value": '"  Ana@X.com ".trim().lowercase()   // "ana@x.com"'},
             {"type": "text", "value": "Para percorrer a lista, o laço for (cada in banco) passa um e-mail por vez. Um return dentro do laço encerra a função na hora."},
@@ -141,6 +160,12 @@ const TASKS: SeedTask[] = [
         trackName: "Hash",
         title: "Proteger a senha com hash",
         guide: [
+            {"type": "steps", "value": [
+                "Monte o texto que será embaralhado: o salt, depois dois pontos, depois a senha.",
+                "Comece a conta com h valendo 5381.",
+                "Percorra o texto caractere por caractere: a cada um, h vira (h * 33 + código do caractere) % 1000003.",
+                "Devolva o h do fim. Para conferir: a senha \"segredo123\" com o salt \"abc\" dá 141879."
+            ]},
             {"type": "text", "value": "Hash é embaralhar a senha num número que não dá pra voltar atrás. O time já escolheu o algoritmo, o djb2: começa em 5381 e, a cada caractere do texto \"salt:senha\", vira (h * 33 + código do caractere) % 1000003. Em Kotlin o código de um caractere é c.code, e o laço for (c in texto) passa caractere a caractere. Juntar os pedaços do texto é com template string: \"$salt:$senha\"."},
             {"type": "lesson", "trail": "Protocolos da Web", "module": 2, "lesson": 5, "note": "HTTPS protege a senha no caminho; o hash a protege no descanso. A aula do TLS explica a primeira metade."},
             {"type": "code", "value": "var h = 5381\nfor (c in \"abc:segredo\") {\n    h = (h * 33 + c.code) % 1000003\n}"},
@@ -176,6 +201,12 @@ const TASKS: SeedTask[] = [
         trackName: "Login",
         title: "Endpoint de login",
         guide: [
+            {"type": "steps", "value": [
+                "Arrume o email recebido, sem espaços nas pontas e em minúsculo.",
+                "Percorra os registros do banco até achar um com esse email (também arrumado).",
+                "Achou? Calcule o hash da senha tentada com o salt \"padrao\" (a função hashSenha da task anterior) e compare com o hash gravado.",
+                "Hash igual: devolva 200 com a sessão. Usuário não achado ou hash diferente: devolva o mesmo 401 de credenciais."
+            ]},
             {"type": "text", "value": "Login é achar o usuário e conferir a senha. Cada item do banco é um registro com email e hash. O hash chega como Int (número inteiro do JSON), então compara direto com o que hashSenha devolve. E-mail maiúsculo entra normal: normalize antes de comparar, como na task do e-mail repetido."},
             {"type": "lesson", "trail": "Protocolos da Web", "module": 2, "lesson": 3, "note": "HTTP não tem memória: cada requisição se autentica sozinha, o estado stateless que a aula explica."},
             {"type": "code", "value": 'val emailDoUsuario = usuario["email"] as? String ?: ""\nval hash = usuario["hash"] as? Int ?: -1'},
@@ -209,6 +240,11 @@ const TASKS: SeedTask[] = [
         trackName: "Normalizar",
         title: "Normalizar o e-mail",
         guide: [
+            {"type": "steps", "value": [
+                "Tire os espaços das pontas do email.",
+                "Passe o resultado tudo para minúsculo.",
+                "Devolva o email arrumado. Espaço no meio, se existir, fica como está."
+            ]},
             {"type": "text", "value": "ANA@x.com e ana@x.com são a mesma pessoa, e o banco precisa concordar. A conta de arrumação se chama normalização: tirar os espaços das pontas com trim() e passar pra minúsculas com lowercase(). Essa task vira peça de todas as outras: login, e-mail repetido e relatório dependem dela."},
             {"type": "code", "value": '"  Ana@X.COM ".trim().lowercase()   // "ana@x.com"'},
         ],
@@ -241,6 +277,12 @@ const TASKS: SeedTask[] = [
         trackName: "Força",
         title: "Senha forte de verdade",
         guide: [
+            {"type": "steps", "value": [
+                "Primeiro o tamanho: com menos de 8 caracteres, já devolve false.",
+                "Percorra a senha e veja se aparece pelo menos uma letra.",
+                "Veja também se aparece pelo menos um dígito.",
+                "Só devolva true se a senha tem as duas coisas: letra e dígito."
+            ]},
             {"type": "text", "value": "Tamanho sozinho não faz força: senha123passou é comprida e fraca. A regra do time: pelo menos 8 caracteres, com pelo menos uma letra E um dígito. Um laço com dois flags responde: encontrou letra? encontrou dígito? Em Kotlin, c.isLetter() e c.isDigit() classificam cada caractere, e uma flag é um var Boolean, porque muda durante o laço."},
             {"type": "code", "value": "var temLetra = false\nvar temDigito = false\nfor (c in senha) {\n    if (c.isLetter()) temLetra = true\n    if (c.isDigit()) temDigito = true\n}"},
             {"type": "check", "ask": "Por que exigir letra E dígito, se a senha já tem 8 caracteres?", "options": ["Porque senhas longas são sempre seguras", "Porque ataques de dicionário testam palavras, e números puros são datas e sequências fáceis", "Porque o banco só aceita senhas mistas"], "answer": 1, "why": "Comprimento complica força bruta, mas dicionários de senhas vazadas são palavras e variações; misturar classes escapa das listas prontas."},
@@ -274,6 +316,12 @@ const TASKS: SeedTask[] = [
         trackName: "Username",
         title: "Username disponível",
         guide: [
+            {"type": "steps", "value": [
+                "Arrume o username recebido: sem espaços nas pontas e em minúsculo.",
+                "Percorra os registros do banco e tire o username de cada um.",
+                "Algum username (arrumado do mesmo jeito) é igual ao recebido? Devolva false: já está em uso.",
+                "Se ninguém usa, devolva true."
+            ]},
             {"type": "text", "value": "Username é identidade pública, e identidade pública é case-insensitive: Ana e ana brigam pelo mesmo lugar. A consulta normaliza os dois lados antes de comparar, como a task do e-mail ensinou. De cada registro do banco, o username vem com registro[\"username\"] as? String ?: \"\"."},
             {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 1, "note": "Consultar disponibilidade sem criar nada é um GET: leitura que não muda o servidor, o método dessa aula."},
         ],
@@ -306,6 +354,13 @@ const TASKS: SeedTask[] = [
         trackName: "Troca",
         title: "Trocar a senha",
         guide: [
+            {"type": "steps", "value": [
+                "Calcule o hash da senha antiga com o salt \"padrao\" e compare com o hash gravado no usuário.",
+                "Antiga errada? Devolva 401 com o erro \"senha_antiga\" e pare aí.",
+                "Antiga certa: confira se a senha nova é forte com a função senhaForte, que você já fez.",
+                "Nova fraca? Devolva 422 com o erro \"senha\".",
+                "Tudo certo: devolva 200 com o hash da senha nova, calculado com o salt \"padrao\"."
+            ]},
             {"type": "text", "value": "Trocar senha tem regra de segurança: pedir a antiga. O fluxo confere o hash da senha antiga com o hash gravado (djb2 com salt padrao, o contrato da task 4); só com a antiga certa a nova é aceita, e ela precisa ser forte. Três respostas: 401 com senha_antiga, 422 com senha, ou 200 com o hash novo."},
             {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 3, "note": "Trocar um campo do recurso é atualização parcial: o PATCH dessa aula, em contraste com o PUT que troca tudo."},
             {"type": "code", "value": '// conferindo a antiga:\n// usuario["hash"] != hashSenha(antiga, "padrao") -> 401'},
@@ -340,6 +395,12 @@ const TASKS: SeedTask[] = [
         trackName: "Relatório",
         title: "Fechar o relatório do banco",
         guide: [
+            {"type": "steps", "value": [
+                "Comece com um map vazio de domínios e percorra o banco.",
+                "De cada registro, arrume o email e corte o que vem depois do arroba: esse é o domínio.",
+                "Some 1 na contagem desse domínio, começando de 0 na primeira vez que ele aparece.",
+                "Devolva o total de registros e o conjunto de domínios com suas contagens."
+            ]},
             {"type": "text", "value": "O produto fecha com um relatório: quantas contas existem e como se espalham por domínio de e-mail. Percorra o banco, normalize cada e-mail e corte o que vem depois do último arroba com substringAfterLast('@'). A contagem por domínio vai num linkedMapOf<String, Int>(), que é um map que aceita mudanças e guarda a ordem de entrada."},
             {"type": "lesson", "trail": "Protocolos da Web", "module": 3, "lesson": 1, "note": "Relatório é leitura: o GET da aula, que devolve estado sem mudar nada."},
             {"type": "code", "value": 'val dominio = email.substringAfterLast(\'@\')\ndominios[dominio] = (dominios[dominio] ?: 0) + 1'},
