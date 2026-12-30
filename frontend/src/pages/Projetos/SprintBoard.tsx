@@ -13,7 +13,7 @@ import {
 import { miniRanking, trackStatus } from './sprintData';
 import { useCountdown } from './useCountdown';
 import { BitGuide, CHEER_MS } from './BitGuide';
-import type { SprintData, SprintTaskView } from '../../services/sprints';
+import { XP_PER_SPRINT_POINT, type SprintData, type SprintTaskView } from '../../services/sprints';
 
 // Timing of the column-change choreography (Q8 -> Q9), straight from the spec.
 const MOVE_MS = 260;
@@ -121,11 +121,11 @@ export function SprintBoard({
         <ul className="g-team" aria-label={t('projects.teamAria')}>
           <li>
             <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
-            <span className="g-team__who"><b>Lia</b><small>{t('projects.rolePo')}</small></span>
+            <span className="g-team__who"><b>{t('projects.poName')}</b><small>{t('projects.rolePo')}</small></span>
           </li>
           <li>
             <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>
-            <span className="g-team__who"><b>Davi</b><small>{t('projects.roleReviewer')}</small></span>
+            <span className="g-team__who"><b>{t('projects.reviewerName')}</b><small>{t('projects.roleReviewer')}</small></span>
           </li>
           <li>
             <span className="g-avatar g-avatar--you" aria-hidden="true">{userInitials}</span>
@@ -157,7 +157,7 @@ export function SprintBoard({
                 {col.who === 'you' && <span className="g-avatar g-avatar--sm g-avatar--you" aria-hidden="true">{userInitials}</span>}
                 {col.who === 'ok' && (
                   <span className="g-avatar g-avatar--sm g-avatar--ok" aria-hidden="true">
-                    <span className="g-icon--bold"><Check size={12} /></span>
+                    <Check size={12} />
                   </span>
                 )}
                 <div className="g-col__title">
@@ -206,7 +206,7 @@ function SprintHud({ data }: { data: SprintData }) {
       <div className="g-hud__sprint">
         <div className="g-hud__intro">
           <div className="g-hud__meta">
-            <span className="g-badge-dark">SPRINT {sprint.number}</span>
+            <span className="g-badge-dark">{t('projects.sprintBadge', { sprint: sprint.number })}</span>
             <span className="g-hud__live">
               <span className="g-live-dot" aria-hidden="true" />
               <span>{t('projects.sprintLive')}</span>
@@ -230,9 +230,7 @@ function SprintHud({ data }: { data: SprintData }) {
                       style={{ ['--d' as string]: `${0.5 + i * 0.12}s` }}
                       title={t(`projects.node_${st}`)}
                     >
-                      {st === 'done' && (
-                        <span className="g-icon--bold" aria-hidden="true"><Check size={13} /></span>
-                      )}
+                      {st === 'done' && <Check size={13} aria-hidden="true" />}
                       {st === 'review' && <Eye size={13} aria-hidden="true" />}
                       {st === 'locked' && <Lock size={11} aria-hidden="true" />}
                     </span>
@@ -369,7 +367,7 @@ function TaskCard({
             <Check size={15} aria-hidden="true" />
             <span>{t('projects.testsPassed', { passed: 5, total: 5 })}</span>
           </span>
-          <span className="g-tcard__xp">+{task.points * 20} XP</span>
+          <span className="g-tcard__xp">{t('projects.xpGain', { xp: task.points * XP_PER_SPRINT_POINT })}</span>
         </div>
       )}
     </article>

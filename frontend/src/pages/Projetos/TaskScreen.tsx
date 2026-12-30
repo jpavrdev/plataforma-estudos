@@ -204,7 +204,7 @@ export function TaskScreen({
               type="button"
               className="g-btn g-btn--locked"
               disabled
-              title={t('projects.deliverLockedTitle', { total })}
+              title={t('projects.deliverLocked', { total })}
             >
               {t('projects.deliver')}
             </button>
@@ -213,16 +213,24 @@ export function TaskScreen({
       </div>
 
       <div className="g-task">
-        {/* Instructions. Bit delivers the PO's actual ask for this task. This block
-            stays short so that, stacked on a phone, the editor follows right after. */}
+        {/* Instructions. Bit opens with a short guide line and Lia makes the ask
+            herself; the steps follow. This block stays short so that, stacked
+            on a phone, the editor follows right after. */}
         <section className="g-pane g-pane--spec g-tile g-enter" aria-labelledby="g-steps-h">
           <BitGuide
-            line={t('projects.bitTaskAsk', { ask: detail.description })}
+            line={t('projects.bitTaskGuide')}
             cheer={allPassed}
             mascotLabel={t('projects.bitAria')}
             mascotSize={64}
             enter={false}
           />
+          <div className="g-msg">
+            <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
+            <div className="g-msg__body">
+              <span className="g-who">{t('projects.poName')} · {t('projects.rolePo')}</span>
+              <p className="g-bubble">{detail.description}</p>
+            </div>
+          </div>
           {steps.length > 0 && (
             <>
               <div className="g-pane__head">
@@ -358,10 +366,9 @@ export function TaskScreen({
           {failed && firstFail && (
             <div className="g-result g-result--fail" role="status">
               <strong>
-                {t('projects.failExpectedGot', {
-                  expected: firstFail.expected.trim(),
-                  got: firstFail.got.trim() || t('projects.failEmpty'),
-                })}
+                {t('projects.failExpected', { expected: firstFail.expected.trim() })}
+                <br />
+                {t('projects.failGot', { got: firstFail.got.trim() || t('projects.failEmpty') })}
               </strong>
               <span>{t('projects.failHint')}</span>
             </div>
@@ -376,7 +383,7 @@ export function TaskScreen({
           <div className="g-pane__foot g-msg">
             <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>
             <div className="g-msg__body" aria-live="polite">
-              <span className="g-who">DAVI · {t('projects.roleReviewer')}</span>
+              <span className="g-who">{t('projects.reviewerName')} · {t('projects.roleReviewer')}</span>
               <p className="g-bubble" key={daviLine}>{daviLine}</p>
             </div>
           </div>

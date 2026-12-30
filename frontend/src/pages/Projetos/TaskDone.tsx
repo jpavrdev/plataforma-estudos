@@ -14,9 +14,6 @@ const RANK_MS = 3600;
 // XP counting (C6): 24 steps of 45ms with a cubic ease-out.
 const XP_STEPS = 24;
 const XP_STEP_MS = 45;
-const XP_PER_POINT = 20;
-const LEVEL_BASE = 340;
-const LEVEL_MAX = 500;
 
 // Screen 3 of the sprint game: the task is approved. The stamp slams, the XP
 // counts up, Bit cheers and says his word, the next task unlocks and the
@@ -28,6 +25,7 @@ export function TaskDone({
   taskIndex,
   totalTasks,
   testsTotal,
+  xpEarned,
   ranking,
   onComplete,
 }: {
@@ -37,6 +35,7 @@ export function TaskDone({
   taskIndex: number;
   totalTasks: number;
   testsTotal: number;
+  xpEarned: number;
   ranking: SprintData['ranking'];
   onComplete: () => void;
 }) {
@@ -49,17 +48,13 @@ export function TaskDone({
   const [rankMoved, setRankMoved] = useState(false);
   const timers = useRef<number[]>([]);
 
-  const xpTotal = task.points * XP_PER_POINT;
-  const levelNow = LEVEL_BASE + xp;
-  const levelLeft = LEVEL_MAX - levelNow;
-
   useEffect(() => {
     mainRef.current?.focus();
     for (let step = 1; step <= XP_STEPS; step++) {
       timers.current.push(
         window.setTimeout(() => {
           const k = step / XP_STEPS;
-          setXp(Math.round(xpTotal * (1 - Math.pow(1 - k, 3))));
+          setXp(Math.round(xpEarned * (1 - Math.pow(1 - k, 3))));
         }, 1100 + step * XP_STEP_MS),
       );
     }
@@ -73,30 +68,28 @@ export function TaskDone({
     // The screen remounts per delivered task; counting starts once.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // C11 over real data: the board's ranking predates this delivery, so the
-  // fresh total decides how many rows above the student just got jumped.
-  const youRow = ranking.find((r) => r.you);
-  const basePoints = youRow?.points ?? 0;
-  const newPoints = basePoints + task.points;
+  // C11 over the ranking the engine returned with the delivery, which already
+  // counts this task: the rows the student just jumped are the ones now below
+  // with more points than the student had before it.
+  const youRow = ranking.find((r) => r.you) ?? null;
+  const pointsBefore = (youRow?.points ?? 0) - task.points;
   const passed = youRow
-    ? ranking.filter((r) => r.position < youRow.position && r.points < newPoints)
+    ? ranking.filter((r) => r.position > youRow.position && r.points > pointsBefore)
     : [];
   const climbed = passed.length;
-  const shown = passed.slice(-2);
+  const shown = passed.slice(0, 2);
   const context = climbed === 0 && youRow
     ? ranking.filter((r) => r.position < youRow.position).slice(-1)
     : [];
+  const youLine = youRow
+    ? { key: 'you', name: t('projects.you'), pts: xp >= xpEarned ? youRow.points : pointsBefore, pos: youRow.position, you: true }
+    : null;
   const rankLines =
-    climbed > 0
-      ? [
-          { key: 'you', name: t('projects.you'), pts: xp >= xpTotal ? newPoints : basePoints, pos: (youRow?.position ?? 1) - climbed, you: true },
-          ...shown.map((r) => ({ key: r.name, name: r.name, pts: r.points, pos: r.position + 1, you: false })),
-        ]
+    climbed > 0 && youLine
+      ? [youLine, ...shown.map((r) => ({ key: r.name, name: r.name, pts: r.points, pos: r.position, you: false }))]
       : [
           ...context.map((r) => ({ key: r.name, name: r.name, pts: r.points, pos: r.position, you: false })),
-          ...(youRow
-            ? [{ key: 'you', name: t('projects.you'), pts: xp >= xpTotal ? newPoints : basePoints, pos: youRow.position, you: true }]
-            : []),
+          ...(youLine ? [youLine] : []),
         ];
 
   return (
@@ -112,26 +105,8 @@ export function TaskDone({
             {t('projects.doneTitle')}
           </h2>
           <p className="g-hero__lead g-enter" style={{ ['--d' as string]: '.26s' }}>
-            {t('projects.doneLead', { title: task.title, product: sprint.product })}
+            {t('projects.doneLead', { title: task.title, total: testsTotal, product: sprint.product })}
           </p>
-          {/* C6 · the level bar follows the XP count */}
-          <div className="g-level g-enter" style={{ ['--d' as string]: '1.3s' }}>
-            <div className="g-level__row">
-              <b>{t('projects.levelLabel', { n: 4 })}</b>
-              <span>{t('projects.levelOf', { now: levelNow, max: LEVEL_MAX })}</span>
-            </div>
-            <div
-              className="g-level__bar"
-              role="progressbar"
-              aria-label={t('projects.levelBarAria', { n: 4 })}
-              aria-valuemin={0}
-              aria-valuemax={LEVEL_MAX}
-              aria-valuenow={levelNow}
-            >
-              <div className="g-level__fill" style={{ width: `${(levelNow / LEVEL_MAX) * 100}%` }} />
-            </div>
-            <span>{t('projects.levelLeft', { left: levelLeft, n: 5 })}</span>
-          </div>
         </div>
         <div className="g-hero__reward">
           <div className="g-stamp-wrap">
@@ -169,12 +144,11 @@ export function TaskDone({
         {/* C9 · Bit cheers for the delivery, then says his word over the real numbers */}
         <section className="g-tile g-after__card g-after__card--row g-enter" style={{ ['--d' as string]: '.5s' }} aria-label={t('projects.bitReviewAria')}>
           <BitGuide
-            line={t('projects.bitReviewMsg', { title: task.title, total: testsTotal })}
+            line={t('projects.bitDoneGuide')}
             cheer={cheering}
             mascotLabel={t('projects.bitAria')}
             mascotSize={64}
             enter={false}
-            speakDelay={REPLY_MS}
           />
           {approved && (
             <span className="g-status-chip g-status-chip--float g-pop" aria-hidden="true">
@@ -197,7 +171,7 @@ export function TaskDone({
                 </span>
                 <div className="g-next__text">
                   <b>{nextTask.title}</b>
-                  <span className="g-tag">{nextTask.tag} · {nextTask.points} pts</span>
+                  <span className="g-tag">{nextTask.tag} · {t('projects.pointsShort', { points: nextTask.points })}</span>
                 </div>
               </div>
             </>
@@ -230,7 +204,7 @@ export function TaskDone({
                   style={line.you ? { ['--g-rise' as string]: `${shown.length * 46}px` } : undefined}
                 >
                   {line.name}
-                  <span>{line.pts} pts</span>
+                  <span>{t('projects.pointsShort', { points: line.pts })}</span>
                 </div>
               </Fragment>
             ))}

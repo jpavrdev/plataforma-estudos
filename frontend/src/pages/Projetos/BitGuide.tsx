@@ -2,17 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mascot, type MascotState } from '../../components/Mascot';
 
-// M8 · the speech types itself out: 28ms per letter, longer halts after
-// punctuation (when the mouth closes via is-pausing). A new line cancels
-// whichever typing was in flight.
+// M8: a line with `typing` types itself out at 28ms per letter, with longer
+// halts after punctuation (the mouth closes via is-pausing). Only reactive
+// lines type, right after something the student did; guidance is read whole,
+// so it is shown whole. A new line cancels whichever typing was in flight.
 const CHAR_MS = 28;
 const PAUSE_STRONG = 240;
 const PAUSE_SOFT = 130;
-// Q11 · entrance choreography: the block rises at 160ms, Bit pops at 300ms
-// (M1) and only starts talking at 900ms.
-const SPEAK_DELAY = 900;
-// Q11 · picking a task: the cheer (M9) lasts two hops of 500ms before the
-// next line is typed.
+// Q11: picking a task, the cheer (M9) lasts two hops of 500ms before the
+// next line arrives.
 export const CHEER_MS = 1000;
 
 // The mascot and its speech bubble as one unit: Bit types the line letter by
@@ -28,7 +26,8 @@ export function BitGuide({
   mascotSize = 104,
   enter = true,
   enterDelay = '.16s',
-  speakDelay = SPEAK_DELAY,
+  typing = false,
+  speakDelay = 0,
 }: {
   line: string;
   cheer: boolean;
@@ -36,11 +35,12 @@ export function BitGuide({
   mascotSize?: number;
   enter?: boolean;
   enterDelay?: string;
+  typing?: boolean;
   speakDelay?: number;
 }) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
-  const [typing, setTyping] = useState(false);
+  const [typingLine, setTypingLine] = useState(false);
   const [pausing, setPausing] = useState(false);
   const [started, setStarted] = useState(false);
   const run = useRef(0);
@@ -55,7 +55,7 @@ export function BitGuide({
 
   useEffect(() => clearTimer, []);
 
-  // The first line waits for the entrance choreography before typing.
+  // A typed line may wait for the entrance choreography before starting.
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const id = window.setTimeout(() => setStarted(true), reduced ? 0 : speakDelay);
@@ -66,25 +66,25 @@ export function BitGuide({
   // line changes mid-cheer (the board refresh rewords the intro); when it
   // ends the next line arrives by prop and types itself out.
   useEffect(() => {
-    if (!started) return;
     run.current += 1;
     const myRun = run.current;
     clearTimer();
-    setPausing(false);
+    if (!typing || !started) return;
     if (cheer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTyping(false);
+      setTypingLine(false);
       setTyped('');
+      setPausing(false);
       return;
     }
     let i = 0;
-    setTyping(true);
+    setTypingLine(true);
     setTyped('');
     const step = () => {
       if (myRun !== run.current) return;
       i += 1;
       setTyped(line.slice(0, i));
       if (i >= line.length) {
-        setTyping(false);
+        setTypingLine(false);
         setPausing(false);
         return;
       }
@@ -94,22 +94,23 @@ export function BitGuide({
       timer.current = window.setTimeout(step, CHAR_MS + pause);
     };
     step();
-  }, [line, started, cheer]);
+  }, [line, started, cheer, typing]);
 
-  // Before the entrance choreography ends the bubble waits empty.
-  const bubbleTyping = !started || typing;
-  const state: MascotState = cheer ? 'cheer' : typing ? 'talking' : 'idle';
+  // Before a typed line starts, and while it types, the bubble shows the dots.
+  const talking = typing && typingLine;
+  const bubbleTyping = typing && (!started || typingLine);
+  const state: MascotState = cheer ? 'cheer' : talking ? 'talking' : 'idle';
 
   return (
     <div className={enter ? 'g-bit g-enter' : 'g-bit'} style={{ ['--d' as string]: enterDelay }}>
       <span className="g-bit__mascot">
-        <Mascot state={state} pausing={pausing && typing} size={mascotSize} label={mascotLabel} />
+        <Mascot state={state} pausing={pausing && talking} size={mascotSize} label={mascotLabel} />
       </span>
       <div className="g-bit__body">
-        <span className="g-who">BIT · {t('projects.roleGuide')}</span>
+        <span className="g-who">{t('projects.roleGuide')}</span>
         <p className={`g-speech${bubbleTyping ? ' is-typing' : ''}`} aria-hidden="true">
           <span className="g-speech__full">{line}</span>
-          <span className="g-speech__typed">{typed}</span>
+          <span className="g-speech__typed">{typing ? typed : line}</span>
         </p>
         <span className="g-sr-only" aria-live="polite">{line}</span>
       </div>

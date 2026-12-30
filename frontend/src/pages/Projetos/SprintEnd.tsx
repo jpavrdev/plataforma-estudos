@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Lock } from '../../components/Icons';
-import type { SprintData } from '../../services/sprints';
+import { ChevronRight } from '../../components/Icons';
+import { XP_PER_SPRINT_POINT, type SprintData } from '../../services/sprints';
 
 // XP counting on the final stats (F4): 28 steps of 45ms starting at 900ms.
 const XP_STEPS = 28;
 const XP_STEP_MS = 45;
 const XP_START_MS = 900;
-const XP_PER_POINT = 20;
 
 // Screen 4 of the sprint game: the sprint is over. The product stacks up
 // brick by brick, the sprint numbers come in, the final ranking highlights
@@ -27,7 +26,7 @@ export function SprintEnd({
   const timers = useRef<number[]>([]);
 
   const { sprint, tasks, ranking } = data;
-  const xpTotal = sprint.earned * XP_PER_POINT;
+  const xpTotal = sprint.earned * XP_PER_SPRINT_POINT;
 
   useEffect(() => {
     mainRef.current?.focus();
@@ -152,25 +151,16 @@ export function SprintEnd({
             <div className="g-msg">
               <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
               <div className="g-msg__body">
-                <span className="g-who">LIA · {t('projects.rolePo')}</span>
-                <p className="g-bubble" style={{ ['--d' as string]: '1.3s' }}>{t('projects.liaFinalMsg')}</p>
+                <span className="g-who">{t('projects.poName')} · {t('projects.rolePo')}</span>
+                <p className="g-bubble" style={{ ['--d' as string]: '1.3s' }}>{t('projects.liaFinalMsg', { product: sprint.product })}</p>
               </div>
             </div>
             <div className="g-msg">
               <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>
               <div className="g-msg__body">
-                <span className="g-who">DAVI · {t('projects.roleReviewer')}</span>
-                <p className="g-bubble" style={{ ['--d' as string]: '1.9s' }}>{t('projects.daviFinalMsg')}</p>
+                <span className="g-who">{t('projects.reviewerName')} · {t('projects.roleReviewer')}</span>
+                <p className="g-bubble" style={{ ['--d' as string]: '1.9s' }}>{t('projects.daviFinalMsg', { total: sprint.totalTasks })}</p>
               </div>
-            </div>
-          </section>
-
-          <section className="g-next-sprint g-enter" style={{ ['--d' as string]: '.8s' }} aria-label={t('projects.nextSprintAria')}>
-            <span className="g-next-sprint__lock" aria-hidden="true"><Lock size={20} /></span>
-            <div className="g-next-sprint__text">
-              <span className="g-label">{t('projects.nextSprintLabel', { sprint: sprint.number + 1 })}</span>
-              <b>{t('projects.nextSprintName')}</b>
-              <small>{t('projects.nextSprintDate')}</small>
             </div>
           </section>
         </div>

@@ -3,6 +3,10 @@ import api from './api';
 // The sprint game engine's client. Payloads are English, like every new API
 // surface (screens translate what the student sees).
 
+// Mirrors XP_PER_SPRINT_POINT in backend/src/domain/xp.ts. The board and the
+// sprint summary derive XP from it until the API carries xpEarned per task.
+export const XP_PER_SPRINT_POINT = 20;
+
 export type SprintTaskView = {
   id: string;
   position: number;
@@ -132,11 +136,13 @@ export async function returnSprintTask(taskId: string): Promise<void> {
   await api.post(`/sprints/tasks/${taskId}/return`);
 }
 
-export async function completeSprintTask(taskId: string): Promise<{
+export type SprintTaskCompletion = {
   xpEarned: number;
   points: number;
   ranking: RankEntry[];
-}> {
-  const { data } = await api.post(`/sprints/tasks/${taskId}/complete`);
+};
+
+export async function completeSprintTask(taskId: string): Promise<SprintTaskCompletion> {
+  const { data } = await api.post<SprintTaskCompletion>(`/sprints/tasks/${taskId}/complete`);
   return data;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MobileMenu } from '../../components/MobileMenu';
@@ -15,6 +15,7 @@ import { TaskScreen } from './TaskScreen';
 import { TaskDone } from './TaskDone';
 import { SprintEnd } from './SprintEnd';
 import { BitGuide } from './BitGuide';
+import { useNow } from './useNow';
 import {
   claimSprintTask,
   completeSprintTask,
@@ -23,6 +24,7 @@ import {
   returnSprintTask,
   type SprintCatalogEntry,
   type SprintData,
+  type SprintTaskCompletion,
 } from '../../services/sprints';
 // The game stylesheet travels in this page's lazy chunk, not in the shared
 // bundle: the territory boundary is real, not just a folder convention.
@@ -37,6 +39,7 @@ export function Projects() {
   const nav = useNavPrincipal();
   const enabled = useFeature('projetos-guiados');
   useSeo({ titulo: t('projects.title'), descricao: t('projects.subtitle') });
+  const now = useNow(60_000);
 
   const [catalog, setCatalog] = useState<SprintCatalogEntry[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -45,7 +48,11 @@ export function Projects() {
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [celebratingId, setCelebratingId] = useState<string | null>(null);
   // How many tests the delivered task had; the celebration speaks real numbers.
-  const [testsTotal, setTestsTotal] = useState(5);
+  const [testsTotal, setTestsTotal] = useState<number | null>(null);
+  // What the engine answered for the task being celebrated: the XP earned and
+  // the ranking after the delivery.
+  const [completion, setCompletion] = useState<SprintTaskCompletion | null>(null);
+  const delivering = useRef(false);
   // After the sprint ends, "back to projects" shows the finished board.
   const [forceBoard, setForceBoard] = useState(false);
 
@@ -82,6 +89,7 @@ export function Projects() {
     setCatalog(null);
     setForceBoard(false);
     setCelebratingId(null);
+    setCompletion(null);
     setOpenTaskId(null);
   }
 
@@ -105,16 +113,34 @@ export function Projects() {
     }
   }
 
-  // Leaving the celebration completes the task in the engine; the reloaded
-  // board knows whether the sprint just ended.
-  async function completeFromCelebration(taskId: string) {
+  // Delivering completes the task in the engine right away, so the celebration
+  // speaks what the API answered instead of a copy of the XP rule. While the
+  // request is in flight the button can be pressed again: the guard keeps the
+  // completion to one call.
+  async function deliverTask(taskId: string, deliveredTests: number) {
+    if (delivering.current) return;
+    delivering.current = true;
     try {
-      await completeSprintTask(taskId);
+      const result = await completeSprintTask(taskId);
+      // Delivering leaves the editor: forgetting to clear this
+      // reopens the task screen as soon as the next task is picked.
+      setOpenTaskId(null);
+      setTestsTotal(deliveredTests);
+      setCompletion(result);
+      setCelebratingId(taskId);
     } catch (err) {
       console.error('Failed to complete the sprint task.', err);
+    } finally {
+      delivering.current = false;
     }
+  }
+
+  // Leaving the celebration goes back to the board; the reloaded data knows
+  // the delivered task and whether the sprint just ended.
+  function leaveCelebration() {
     setCelebratingId(null);
-    await reload();
+    setCompletion(null);
+    reload();
   }
 
   return (
@@ -151,7 +177,7 @@ export function Projects() {
           {selected && (data || failed) ? (
             data?.sprint.over && !forceBoard ? (
               <SprintEnd data={data} userInitials={getInitials(displayName)} onBackToProjects={backToCatalog} />
-            ) : celebrating && data ? (
+            ) : celebrating && data && completion && testsTotal !== null ? (
               <TaskDone
                 sprint={data.sprint}
                 task={celebrating}
@@ -159,13 +185,14 @@ export function Projects() {
                 taskIndex={celebrating.position}
                 totalTasks={data.sprint.totalTasks}
                 testsTotal={testsTotal}
-                ranking={data.ranking}
-                onComplete={() => completeFromCelebration(celebrating.id)}
+                xpEarned={completion.xpEarned}
+                ranking={completion.ranking}
+                onComplete={leaveCelebration}
               />
             ) : openTaskId && doing ? (
               <TaskScreen
                 taskId={doing.id}
-                deadline={data ? Date.parse(data.sprint.endsAt) : Date.now()}
+                deadline={data ? Date.parse(data.sprint.endsAt) : (now ?? 0)}
                 taskMeta={data?.sprint ?? null}
                 previousTasks={
                   data?.tasks
@@ -174,13 +201,7 @@ export function Projects() {
                     .reverse() ?? []
                 }
                 onBack={() => setOpenTaskId(null)}
-                onDeliver={(deliveredTests) => {
-                  // Delivering leaves the editor: forgetting to clear this
-                  // reopens the task screen as soon as the next task is picked.
-                  setOpenTaskId(null);
-                  setTestsTotal(deliveredTests);
-                  setCelebratingId(doing.id);
-                }}
+                onDeliver={(deliveredTests) => deliverTask(doing.id, deliveredTests)}
               />
             ) : (
               <SprintBoard
@@ -270,11 +291,11 @@ function SprintCatalog({
         <ul className="g-team" aria-label={t('projects.teamAria')}>
           <li>
             <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
-            <span className="g-team__who"><b>Lia</b><small>{t('projects.rolePo')}</small></span>
+            <span className="g-team__who"><b>{t('projects.poName')}</b><small>{t('projects.rolePo')}</small></span>
           </li>
           <li>
             <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>
-            <span className="g-team__who"><b>Davi</b><small>{t('projects.roleReviewer')}</small></span>
+            <span className="g-team__who"><b>{t('projects.reviewerName')}</b><small>{t('projects.roleReviewer')}</small></span>
           </li>
           <li>
             <span className="g-avatar g-avatar--you" aria-hidden="true">{userInitials}</span>
