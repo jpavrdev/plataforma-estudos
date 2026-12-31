@@ -14,7 +14,7 @@ export async function findActiveDays(userId: string): Promise<Set<string>> {
     const res = await db.execute(sql`
         SELECT DISTINCT to_char(answered_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM question_answers WHERE user_id = ${userId}
         UNION
-        SELECT DISTINCT to_char(completed_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM lessons_progress WHERE user_id = ${userId}
+        SELECT DISTINCT to_char(completed_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM lessons_progress WHERE user_id = ${userId} AND manual = false
         UNION
         SELECT DISTINCT to_char(created_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM challenge_submissions WHERE user_id = ${userId} AND status = 'passed'
     `);
@@ -26,7 +26,7 @@ export async function findAllStreaks(): Promise<Map<string, number>> {
     const res = await db.execute(sql`
         SELECT user_id AS uid, to_char(answered_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM question_answers
         UNION
-        SELECT user_id AS uid, to_char(completed_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM lessons_progress
+        SELECT user_id AS uid, to_char(completed_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM lessons_progress WHERE manual = false
         UNION
         SELECT user_id AS uid, to_char(created_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS d FROM challenge_submissions WHERE status = 'passed'
     `);

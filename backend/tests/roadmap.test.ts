@@ -241,6 +241,34 @@ describe("Roadmap: manual stage completion", () => {
         assert.equal(xpAfter.body.xp, 100);
     });
 
+    test("manual completion does not award XP or streak in week, month or all rankings", async () => {
+        const admin = await createLoggedUser(true);
+        const { stageIds, lessonIds } = await seedRoadmap(admin.token);
+        const student = await createLoggedUser();
+
+        await post(`/roadmap-stages/${stageIds[0]}/concluir`, student.token);
+
+        for (const period of ["week", "month", "all"]) {
+            const ranking = await get(`/ranking?period=${period}`, student.token);
+            assert.equal(ranking.status, 200);
+            assert.equal(ranking.body.me.xp, 0, `expected 0 XP in ${period} ranking`);
+            assert.equal(ranking.body.me.totalXp, 0, `expected 0 totalXp in ${period} ranking`);
+            assert.equal(ranking.body.me.streak, 0, `expected 0 streak in ${period} ranking`);
+        }
+
+        // Completing one lesson for real counts only that lesson (50 XP) + its 5 questions (50 XP),
+        // never the remaining manually-completed lessons in the track.
+        await completeLessonByQuiz(lessonIds[0], student.token);
+
+        for (const period of ["week", "month", "all"]) {
+            const ranking = await get(`/ranking?period=${period}`, student.token);
+            assert.equal(ranking.status, 200);
+            assert.equal(ranking.body.me.xp, 100, `expected 100 XP in ${period} ranking`);
+            assert.equal(ranking.body.me.totalXp, 100, `expected 100 totalXp in ${period} ranking`);
+            assert.equal(ranking.body.me.streak, 1, `expected 1 streak in ${period} ranking`);
+        }
+    });
+
     test("an unknown stage returns 404", async () => {
         const student = await createLoggedUser();
         const r = await post(

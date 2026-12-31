@@ -104,7 +104,9 @@ export async function globalRanking(period: string, currentUserId: string | unde
             ? db
                   .select({ userId: lessonProgress.userId, n: count() })
                   .from(lessonProgress)
-                  .where(gte(lessonProgress.completedAt, since))
+                  .where(
+                      and(eq(lessonProgress.manual, false), gte(lessonProgress.completedAt, since)),
+                  )
                   .groupBy(lessonProgress.userId)
             : Promise.resolve(null),
         since
