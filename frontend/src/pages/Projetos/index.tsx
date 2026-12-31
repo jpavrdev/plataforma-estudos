@@ -178,7 +178,7 @@ export function Projects() {
           />
         </header>
 
-        <div className="g-root">
+        <div className="g-root" data-area={data?.sprint.area}>
           {selected ? (
             data?.sprint.over && !forceBoard ? (
               <SprintEnd data={data} userInitials={getInitials(displayName)} onBackToProjects={backToCatalog} />
@@ -393,7 +393,7 @@ function ProjectCard({
   const area = t(`projects.area_${picked.area}`);
 
   return (
-    <article className="g-card g-enter" style={{ ['--d' as string]: `${0.08 + order * 0.08}s` }}>
+    <article className="g-card g-enter" data-area={picked.area} style={{ ['--d' as string]: `${0.08 + order * 0.08}s` }}>
       <h2 className="g-card__title">{group.product}</h2>
       <p className="g-card__area">
         {twins ? area : t('projects.areaLang', { area, lang: languageName(picked.language) })}

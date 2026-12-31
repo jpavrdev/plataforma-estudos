@@ -325,7 +325,7 @@ function TaskCard({
       {state === 'review' && (
         <p className="g-tcard__review">
           <span>{t('projects.daviReviewing')}</span>
-          <span className="g-dots g-dots--sm" aria-hidden="true"><span /><span /><span /></span>
+          <span className="g-typing g-typing--sm" aria-hidden="true"><span /><span /><span /></span>
         </p>
       )}
 

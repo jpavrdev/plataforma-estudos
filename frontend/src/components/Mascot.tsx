@@ -1,8 +1,8 @@
-// Bit, the sprint game's guide (spec section 4.6): the brand's purple mark
-// with a face and a graduation cap. A flat SVG where every part carries its
-// m-* class and the CSS owns the movement; the state is a class on the root:
-// none = idle, is-talking = speech being typed, is-talking is-pausing = mouth
-// closes after punctuation, is-cheer = two hops with arms up.
+// Bit, the sprint game's guide: the brand's mark in the student's accent, with
+// a face and a graduation cap. A flat SVG where every part carries its m-*
+// class and the CSS owns the movement. Nothing moves at rest; the state is a
+// class on the root: none = idle, is-talking = speech being typed (no loop),
+// is-cheer = one hop, the same reaction the CSS exposes as is-hop.
 export type MascotState = 'idle' | 'talking' | 'cheer';
 
 export function Mascot({

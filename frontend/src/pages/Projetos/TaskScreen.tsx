@@ -237,9 +237,9 @@ export function TaskScreen({
                 <span className="g-label">{t('projects.stepsLabel')}</span>
                 <h2 id="g-steps-h">{t('projects.stepsTitle')}</h2>
               </div>
-              <ol className="g-steps">
+              <ol className="g-step">
                 {steps.map((step, i) => (
-                  <li className="g-step" key={i}>
+                  <li key={i}>
                     <span className="g-step__num" aria-hidden="true">{i + 1}</span>
                     <span className="g-step__text">{step}</span>
                   </li>
@@ -339,7 +339,7 @@ export function TaskScreen({
           </div>
           <div className="g-segs" aria-hidden="true">
             {detail.tests.map((test, i) => (
-              <span className="g-seg" data-state={states[i]} key={test.name} />
+              <span className="g-score-seg" data-state={states[i]} key={test.name} />
             ))}
           </div>
           <ol className="g-trows">
