@@ -1,43 +1,43 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type Ref, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, ChevronLeft, Code, Lock } from '../../components/Icons';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Lock } from '../../components/Icons';
 import { BitGuide, CHEER_MS } from './BitGuide';
 import { SprintTimer } from './SprintTimer';
+import { useFlip } from './useFlip';
 import { XP_PER_SPRINT_POINT, type SprintData, type SprintTaskView } from '../../services/sprints';
 
-// Timing of the column-change choreography (Q8 -> Q9), straight from the spec.
-const MOVE_MS = 260;
 // Below this width the columns become the segmented tabs; it mirrors the
-// breakpoint of the stylesheet.
+// breakpoint of the stylesheet. There the move is a drop into the next tab,
+// not a slide, because the card leaves the screen with its column.
 const PHONE = '(max-width: 640px)';
+// How long the drop class stays on the card that just changed column.
+const DROP_MS = 500;
 
 type Status = SprintTaskView['status'];
-type MoveFx = { id: string; cls: 'g-drop-in' | 'g-drop-back' };
 
 const COLUMNS: Array<{
   status: Status;
   titleKey: 'projects.colBacklog' | 'projects.colDoing' | 'projects.colReview' | 'projects.colDone';
   helperKey: 'projects.backlogHelper' | 'projects.doingHelper' | 'projects.reviewHelper' | 'projects.doneHelper';
-  who: 'lia' | 'you' | 'davi' | 'ok';
   emptyKey?: 'projects.doingEmpty' | 'projects.reviewEmpty';
 }> = [
-  { status: 'backlog', titleKey: 'projects.colBacklog', helperKey: 'projects.backlogHelper', who: 'lia' },
-  { status: 'doing', titleKey: 'projects.colDoing', helperKey: 'projects.doingHelper', who: 'you', emptyKey: 'projects.doingEmpty' },
-  { status: 'review', titleKey: 'projects.colReview', helperKey: 'projects.reviewHelper', who: 'davi', emptyKey: 'projects.reviewEmpty' },
-  { status: 'done', titleKey: 'projects.colDone', helperKey: 'projects.doneHelper', who: 'ok' },
+  { status: 'backlog', titleKey: 'projects.colBacklog', helperKey: 'projects.backlogHelper' },
+  { status: 'doing', titleKey: 'projects.colDoing', helperKey: 'projects.doingHelper', emptyKey: 'projects.doingEmpty' },
+  { status: 'review', titleKey: 'projects.colReview', helperKey: 'projects.reviewHelper', emptyKey: 'projects.reviewEmpty' },
+  { status: 'done', titleKey: 'projects.colDone', helperKey: 'projects.doneHelper' },
 ];
 
-// Screen 1 of the sprint game: the board. The project title with its team, one
-// clear status line (sprint, progress, deadline, ranking), Bit with the PO's
-// message and the four columns; picking a task flies the card into the doing
-// column with the spec's choreography. It mounts only with the sprint in hand.
+// Screen 1 of the sprint game: the board. A status strip with the project, the
+// task in hand, the deadline and the ranking; Bit with the PO's message; and
+// the four columns. Picking a task lands its card in the doing column at once,
+// sliding on the desktop and dropping in on the phone. It mounts only with the
+// sprint in hand.
 export function SprintBoard({
   data,
   loadedAt,
   onMove,
   onOpenTask,
   onBackToCatalog,
-  userInitials,
 }: {
   data: SprintData;
   // When the sprint arrived: the deadline clock starts from it.
@@ -45,10 +45,10 @@ export function SprintBoard({
   onMove: (taskId: string, to: 'doing' | 'backlog') => void;
   onOpenTask: (taskId: string) => void;
   onBackToCatalog: () => void;
-  userInitials: string;
 }) {
   const { t } = useTranslation();
   const baseId = useId();
+  const flip = useFlip();
   const hasTaskInHand = () => data.tasks.some((tk) => tk.status === 'doing');
   // Coming back to a board that already has a task in doing: the guide skips
   // straight to the "open the editor" line, shown whole because nothing was
@@ -56,8 +56,8 @@ export function SprintBoard({
   const [bitPicked, setBitPicked] = useState(hasTaskInHand);
   const [bitTyping, setBitTyping] = useState(false);
   const [bitCheer, setBitCheer] = useState(false);
-  const [leavingId, setLeavingId] = useState<string | null>(null);
-  const [moveFx, setMoveFx] = useState<MoveFx | null>(null);
+  // The card that just changed column on the phone; it drops into the new tab.
+  const [dropId, setDropId] = useState<string | null>(null);
   // The column the segmented tabs show on the phone; ignored by the stylesheet
   // on wider screens.
   const [activeCol, setActiveCol] = useState<Status>(() => (hasTaskInHand() ? 'doing' : 'backlog'));
@@ -76,14 +76,23 @@ export function SprintBoard({
     openEditor.current.focus();
   }, [data]);
 
-  // The engine persists the move; the choreography fires around it. Picking a
-  // task makes Bit cheer (Q11/M9) and only then type the next instruction.
+  // The engine persists the move; the card lands in the new column right
+  // away. On the desktop the FLIP slides it from the old spot, on the phone the
+  // new tab opens on the card as it drops in. Picking a task makes Bit cheer
+  // and only then type the next instruction.
   function moveTask(id: string, to: 'backlog' | 'doing') {
     const from = to === 'doing' ? 'backlog' : 'doing';
     const task = data.tasks.find((tk) => tk.id === id);
-    if (!task || task.status !== from || leavingId) return;
+    if (!task || task.status !== from) return;
 
-    setLeavingId(id);
+    if (window.matchMedia(PHONE).matches) {
+      setDropId(id);
+      setActiveCol(to);
+      if (to === 'doing') focusOpenEditor.current = id;
+      timers.current.push(window.setTimeout(() => setDropId(null), DROP_MS));
+    } else {
+      flip.measure();
+    }
     if (to === 'doing') {
       setBitCheer(true);
       timers.current.push(
@@ -97,55 +106,20 @@ export function SprintBoard({
       setBitPicked(false);
       setBitTyping(false);
     }
-    timers.current.push(
-      window.setTimeout(() => {
-        onMove(id, to);
-        setLeavingId(null);
-        setMoveFx({ id, cls: to === 'doing' ? 'g-drop-in' : 'g-drop-back' });
-        if (!window.matchMedia(PHONE).matches) return;
-        setActiveCol(to);
-        if (to === 'doing') focusOpenEditor.current = id;
-      }, MOVE_MS),
-      window.setTimeout(() => setMoveFx(null), MOVE_MS + 700),
-    );
+    onMove(id, to);
   }
 
   const count = (status: Status) => data.tasks.filter((tk) => tk.status === status).length;
 
   return (
     <div className="g-page">
-      <div className="g-page-head g-enter">
-        <div className="g-page-head__text">
-          <button type="button" className="g-back-link" onClick={onBackToCatalog}>
-            <ChevronLeft size={14} aria-hidden="true" />
-            <span>{t('projects.title')}</span>
-          </button>
-          <h1>{data.sprint.product}</h1>
-          <p>{data.sprint.summary}</p>
-        </div>
-        <ul className="g-team" aria-label={t('projects.teamAria')}>
-          <li>
-            <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
-            <span className="g-team__who"><b>{t('projects.poName')}</b><small>{t('projects.rolePo')}</small></span>
-          </li>
-          <li>
-            <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>
-            <span className="g-team__who"><b>{t('projects.reviewerName')}</b><small>{t('projects.roleReviewer')}</small></span>
-          </li>
-          <li>
-            <span className="g-avatar g-avatar--you" aria-hidden="true">{userInitials}</span>
-            <span className="g-team__who"><b>{t('projects.you')}</b><small>{t('projects.roleDev')}</small></span>
-          </li>
-        </ul>
-      </div>
-
-      <StatusBar data={data} loadedAt={loadedAt} />
+      <StatusBar data={data} loadedAt={loadedAt} onBackToCatalog={onBackToCatalog} />
 
       <BitGuide
         line={bitPicked ? t('projects.bitPicked') : t('projects.bitIntro', { count: count('backlog') })}
         typing={bitTyping}
         cheer={bitCheer}
-        mascotSize={64}
+        mascotSize={48}
         mascotLabel={t('projects.bitAria')}
       />
 
@@ -168,19 +142,15 @@ export function SprintBoard({
               key={col.status}
               aria-labelledby={headingId}
               data-active={activeCol === col.status ? 'on' : 'off'}
-              style={{ ['--d' as string]: `${0.26 + i * 0.08}s` }}
+              style={{ ['--d' as string]: `${0.24 + i * 0.08}s` }}
             >
               <header className="g-col__head">
-                {col.who === 'lia' && <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>}
-                {col.who === 'davi' && <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>}
-                <div className="g-col__title">
-                  <h2 id={headingId}>
-                    <span>{t(col.titleKey)}</span>
-                    <span className="g-sr-only">, </span>
-                    <span className="g-col__count">{items.length}</span>
-                  </h2>
-                  <p className="g-col__helper">{t(col.helperKey)}</p>
-                </div>
+                <h2 id={headingId}>
+                  <span>{t(col.titleKey)}</span>
+                  <span className="g-sr-only">, </span>
+                  <span className="g-col__count">{items.length}</span>
+                </h2>
+                <p className="g-col__helper">{t(col.helperKey)}</p>
               </header>
 
               {items.length === 0 && col.emptyKey && <p className="g-col__empty">{t(col.emptyKey)}</p>}
@@ -189,7 +159,8 @@ export function SprintBoard({
                 <TaskCard
                   key={task.id}
                   task={task}
-                  fx={leavingId === task.id ? 'g-is-leaving' : moveFx?.id === task.id ? moveFx.cls : undefined}
+                  nodeRef={flip.nodeRef(task.id)}
+                  drop={dropId === task.id}
                   openBtnRef={openEditor}
                   onPick={() => moveTask(task.id, 'doing')}
                   onGiveBack={() => moveTask(task.id, 'backlog')}
@@ -204,96 +175,142 @@ export function SprintBoard({
   );
 }
 
-// One clear line where the dark score panel used to be. The ranking appears
-// only when someone else has delivered, as a line that expands the top three
-// plus the student's own line.
-function StatusBar({ data, loadedAt }: { data: SprintData; loadedAt: number }) {
+// The status strip: the way back, the project, the task in hand with a node
+// per task, the deadline, and the ranking line, which appears only when
+// someone else has delivered and expands the top three plus the student's row.
+function StatusBar({
+  data,
+  loadedAt,
+  onBackToCatalog,
+}: {
+  data: SprintData;
+  loadedAt: number;
+  onBackToCatalog: () => void;
+}) {
   const { t } = useTranslation();
   const { sprint, tasks, ranking } = data;
+  // The task in hand is the first one not done yet; with everything done it
+  // is the last one, so the nodes still point somewhere.
+  const current = tasks.find((tk) => tk.status !== 'done') ?? tasks[tasks.length - 1];
+  const delivered = tasks.filter((tk) => tk.status === 'done').length;
   const you = ranking.find((r) => r.you);
   const top = ranking.slice(0, 3);
   const rows = you && !top.includes(you) ? [...top, you] : top;
   const [rankOpen, setRankOpen] = useState(false);
   const rankId = useId();
-  const sep = <span className="g-status-bar__sep" aria-hidden="true">·</span>;
 
   return (
     <section className="g-status-bar g-enter" style={{ ['--d' as string]: '.08s' }} aria-label={t('projects.hudAria')}>
-      <p className="g-status-bar__line">
-        <span>{t('projects.sprintBadge', { sprint: sprint.number })}</span>
-        {sep}
-        <span>{t('projects.sprintLive')}</span>
-        {sep}
-        <span>
-          {t('projects.trackProgress', {
-            done: sprint.delivered,
-            total: tasks.length,
-            pts: sprint.earned,
-            ptsTotal: sprint.totalPoints,
-          })}
-        </span>
-        {sep}
-        <SprintTimer key={loadedAt} deadline={Date.parse(sprint.endsAt)} firstNow={loadedAt} />
-      </p>
+      <div className="g-status-bar__top">
+        <button type="button" className="g-back-link" onClick={onBackToCatalog}>
+          <ChevronLeft size={14} aria-hidden="true" />
+          <span>{t('projects.title')}</span>
+        </button>
+        <span className="g-status-bar__sprint">{t('projects.sprintBadge', { sprint: sprint.number })}</span>
+      </div>
+      <h1 className="g-status-bar__title">{sprint.product}</h1>
 
-      {ranking.length > 1 && you && (
-        <>
-          <button
-            type="button"
-            className="g-status-bar__rank"
-            aria-expanded={rankOpen}
-            aria-controls={rankId}
-            onClick={() => setRankOpen(!rankOpen)}
-          >
-            <span>{t('projects.rankLine', { position: you.position, total: ranking.length })}</span>
-            <ChevronDown size={16} aria-hidden="true" />
-          </button>
-          <ol id={rankId} className="g-rank" hidden={!rankOpen} aria-label={t('projects.rankLabel')}>
-            {rows.map((row) => (
-              <li key={row.position} className={row.you ? 'is-you' : undefined}>
-                <span className="g-rank__pos">{t('projects.rankPos', { position: row.position })}</span>
-                <span className="g-rank__name">
-                  {row.name}
-                  {row.you && <small> ({t('projects.you')})</small>}
-                </span>
-                <span className="g-rank__pts">{t('projects.pointsShort', { points: row.points })}</span>
-              </li>
+      {current && (
+        <div className="g-status-bar__progress">
+          <span className="g-status-bar__task">{t('projects.taskMeta', { index: current.position, total: tasks.length })}</span>
+          <div className="g-dots" role="img" aria-label={t('projects.nodesAria', { done: delivered, total: tasks.length })}>
+            {tasks.map((tk) => (
+              <span
+                key={tk.id}
+                className={tk.status === 'done' ? 'is-done' : tk.id === current.id ? 'is-current' : undefined}
+              />
             ))}
-          </ol>
-        </>
+          </div>
+        </div>
       )}
+
+      <div className="g-status-bar__meta">
+        <SprintTimer key={loadedAt} deadline={Date.parse(sprint.endsAt)} firstNow={loadedAt} />
+
+        {ranking.length > 1 && you && (
+          <>
+            <button
+              type="button"
+              className="g-status-bar__rank"
+              aria-expanded={rankOpen}
+              aria-controls={rankId}
+              onClick={() => setRankOpen(!rankOpen)}
+            >
+              <span>{t('projects.rankLine', { position: you.position, total: ranking.length })}</span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+            <ol id={rankId} className="g-rank" hidden={!rankOpen} aria-label={t('projects.rankLabel')}>
+              {rows.map((row) => (
+                <li key={row.position} className={row.you ? 'is-you' : undefined}>
+                  <span className="g-rank__pos">{t('projects.rankPos', { position: row.position })}</span>
+                  <span className="g-rank__name">
+                    {row.name}
+                    {row.you && <small> ({t('projects.you')})</small>}
+                  </span>
+                  <span className="g-rank__pts">{t('projects.pointsShort', { points: row.points })}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </div>
     </section>
   );
 }
 
-// The state arrives in data-state (locked, next, doing, review, done) and is
-// always said in text as well, never by color alone.
+// One task card. The state arrives in data-state (locked, next, doing, review,
+// done) and is always said in text as well, never by color alone. The open
+// card is a piece you press: a real button stretched over it carries the
+// action, so keyboard and screen readers get it, while :active reaches the
+// card through the button. The locked card rests on the lowered surface with
+// its padlock and no button; the done one carries the check and the reward.
 function TaskCard({
   task,
-  fx,
+  nodeRef,
+  drop,
   openBtnRef,
   onPick,
   onGiveBack,
   onOpen,
 }: {
   task: SprintTaskView;
-  fx?: string;
+  nodeRef: Ref<HTMLElement>;
+  drop: boolean;
   openBtnRef: RefObject<HTMLButtonElement | null>;
   onPick: () => void;
   onGiveBack: () => void;
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
+  const ids = useId();
   const state = task.locked ? 'locked' : task.status === 'backlog' ? 'next' : task.status;
-  const cls = ['g-tcard', fx ?? ''].filter(Boolean).join(' ');
-  const open = state === 'next' || state === 'doing' || state === 'review';
+  const pressable = state === 'next' || state === 'doing';
+  const open = pressable || state === 'review';
+  const cls = ['g-tcard', pressable ? 'g-tcard--open' : '', drop ? 'g-drop-in' : ''].filter(Boolean).join(' ');
+  const eyebrow =
+    state === 'doing'
+      ? t('projects.withYouNow')
+      : state === 'review'
+        ? t('projects.daviReviewing')
+        : t('projects.taskLabel', { index: task.position });
+  const action = state === 'next' ? t('projects.pickTask') : state === 'doing' ? t('projects.openEditor') : '';
 
   return (
-    <article className={cls} data-state={state}>
+    <article className={cls} data-state={state} ref={nodeRef}>
       <div className="g-tcard__top">
-        <h3>{task.title}</h3>
-        {open && <span className="g-tcard__pts">{t('projects.pointsShort', { points: task.points })}</span>}
+        <span className="g-tcard__eyebrow">
+          {eyebrow}
+          {state === 'review' && (
+            <span className="g-typing g-typing--sm" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          )}
+        </span>
+        {state !== 'done' && <span className="g-tcard__pts">{t('projects.pointsShort', { points: task.points })}</span>}
       </div>
+      <h3 id={`${ids}-title`}>{task.title}</h3>
 
       {state === 'locked' && (
         <p className="g-tcard__hint">
@@ -303,37 +320,37 @@ function TaskCard({
       )}
       {open && <p className="g-tcard__desc">{task.description}</p>}
 
-      {state === 'next' && (
-        <button type="button" className="g-btn g-btn--primary g-btn--block" onClick={onPick}>
-          {t('projects.pickTask')}
-        </button>
-      )}
-
-      {state === 'doing' && (
+      {pressable && (
         <>
-          <p className="g-tcard__now">{t('projects.withYouNow')}</p>
-          <button type="button" className="g-btn g-btn--primary g-btn--block" ref={openBtnRef} onClick={onOpen}>
-            <Code size={16} aria-hidden="true" />
-            <span>{t('projects.openEditor')}</span>
-          </button>
-          <button type="button" className="g-btn g-btn--quiet g-btn--block" onClick={onGiveBack}>
-            {t('projects.giveBack')}
+          <span className="g-tcard__cta" aria-hidden="true">
+            {action}
+            <ChevronRight size={16} />
+          </span>
+          <button
+            type="button"
+            className="g-tcard__action"
+            aria-labelledby={`${ids}-action ${ids}-title`}
+            ref={state === 'doing' ? openBtnRef : undefined}
+            onClick={state === 'next' ? onPick : onOpen}
+          >
+            <span id={`${ids}-action`} className="g-sr-only">
+              {action}
+            </span>
           </button>
         </>
       )}
 
-      {state === 'review' && (
-        <p className="g-tcard__review">
-          <span>{t('projects.daviReviewing')}</span>
-          <span className="g-typing g-typing--sm" aria-hidden="true"><span /><span /><span /></span>
-        </p>
+      {state === 'doing' && (
+        <button type="button" className="g-btn g-btn--ghost g-btn--sm g-tcard__secondary" onClick={onGiveBack}>
+          {t('projects.giveBack')}
+        </button>
       )}
 
       {state === 'done' && (
         <p className="g-tcard__done">
           <Check size={15} aria-hidden="true" />
           <span>
-            {t('projects.pointsShort', { points: task.points })} · {t('projects.xpGain', { xp: task.points * XP_PER_SPRINT_POINT })}
+            {t('projects.pointsShort', { points: task.points })}, {t('projects.xpGain', { xp: task.points * XP_PER_SPRINT_POINT })}
           </span>
         </p>
       )}

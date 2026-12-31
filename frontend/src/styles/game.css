@@ -134,10 +134,11 @@
 }
 
 /* Keyboard focus: one ring for everything interactive in the tab. Elements
-   that carry a base compose the ring on top of it (see .g-btn). The three
-   screens are focus targets with tabindex=-1: the ring stays inside them. */
+   that carry a base compose the ring on top of it (see .g-btn and the open
+   task card). The three screens are focus targets with tabindex=-1: the ring
+   stays inside them. */
 .g-root :is(a, summary, [tabindex]:not([tabindex='-1'])):not(pre):focus-visible,
-.g-root button:not(.g-btn):not(.g-tcard):focus-visible {
+.g-root button:not(.g-btn):not(.g-tcard__action):focus-visible {
   outline: none;
   box-shadow: var(--g-focus-ring);
   border-radius: var(--g-r-sm);
@@ -275,13 +276,11 @@
   font-size: var(--g-fs-label);
   font-weight: 600;
 }
-.g-card__body { display: flex; flex-direction: column; gap: var(--g-sp-3); }
-.g-card__body h3 { margin: 0; font-size: var(--g-fs-h2); font-weight: 700; line-height: 1.25; }
+.g-card__body { flex: 1; display: flex; flex-direction: column; gap: var(--g-sp-3); }
 .g-card--compact { padding: var(--g-sp-4); }
 .g-card--compact .g-card__band { height: 40px; margin: calc(-1 * var(--g-sp-4)) calc(-1 * var(--g-sp-4)) 0; padding: 0 var(--g-sp-4); }
 .g-card--done { border-color: var(--g-ok-ink); }
 .g-card__title { margin: 0; font-size: var(--g-fs-h2); font-weight: 700; line-height: 1.25; }
-.g-card__area { margin: 0; font-size: var(--g-fs-sm); color: var(--g-ink-70); }
 /* Language twins of the same project: text buttons on their own line. The
    pseudo-element grows the touch area to 44px with a 4px side bleed, which the
    12px gap absorbs so it never covers the neighboring language. */
@@ -314,12 +313,14 @@
 .g-card__lang:hover { color: var(--g-ink); text-decoration-color: var(--g-line-strong); }
 .g-card__lang[aria-pressed='true'] { color: var(--g-ink); font-weight: 600; text-decoration-color: var(--g-accent); }
 .g-card__summary { margin: 0; color: var(--g-ink-70); font-size: var(--g-fs-sm); line-height: 1.5; text-wrap: pretty; }
-/* Recommended trail: the class material behind the project, in a new tab */
+/* Recommended trail: the class material behind the project, as a label and a
+   link in the accent, no box; it opens in a new tab and says so */
+.g-card__before { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--g-sp-2); margin: 0; }
+.g-card__before-label { font-size: var(--g-fs-label); font-weight: 600; color: var(--g-ink-70); }
 .g-card__trail {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  width: fit-content;
   min-height: 44px;
   color: var(--g-accent);
   font-size: var(--g-fs-sm);
@@ -329,19 +330,12 @@
 .g-card__trail:hover span:first-child { text-decoration: underline; text-underline-offset: 4px; }
 .g-card__trail-hint { font-size: var(--g-fs-label); font-weight: 400; color: var(--g-ink-70); }
 .g-card__trail svg { flex: none; }
-/* The bar comes back once something was delivered; the text already says how much */
-.g-card__bar { height: 8px; border-radius: var(--g-r-pill); background: var(--g-ink-08); overflow: hidden; }
-.g-card__bar span { display: block; height: 100%; border-radius: inherit; background: var(--g-area); transition: width var(--g-d-5) var(--g-ease); }
-.g-card__foot {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.g-card__progress { display: inline-flex; align-items: center; gap: 6px; font-size: var(--g-fs-sm); color: var(--g-ink-70); }
-.g-card__progress svg { color: var(--g-ok-ink); }
+/* The bar in the area color with the numbers spelled out below it; the done
+   project shows the full bar and the check instead of the count */
+.g-card__progress { display: flex; flex-direction: column; gap: var(--g-sp-2); }
+.g-card__progress .g-bar__label { display: inline-flex; align-items: center; gap: 6px; }
+.g-card__progress svg { flex: none; color: var(--g-ok-ink); }
+.g-card__foot { margin-top: auto; display: flex; }
 
 /* Loading or failure of the catalog and of the board */
 .g-state {
@@ -360,8 +354,12 @@
 
 /* ---------- task card: resting, except the open one, which is a piece ---------- */
 /* The state arrives in data-state and is always said in text too. --open is
-   the piece you press: the board step stretches a button over the card. */
+   the piece you press: a real button stretched over the card carries the
+   action, so the press reaches the card through :active and the ring through
+   :has(:focus-visible); the only hole in it is the secondary button, which
+   sits above it. */
 .g-tcard {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -373,22 +371,32 @@
   transition: border-color var(--g-d-2) var(--g-ease), background-color var(--g-d-2) var(--g-ease);
 }
 .g-tcard:hover { border-color: var(--g-line-strong); }
-.g-tcard__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.g-tcard__top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.g-tcard__eyebrow { display: inline-flex; align-items: center; gap: var(--g-sp-2); font-size: var(--g-fs-label); font-weight: 600; color: var(--g-ink-70); }
 .g-tcard h3 { margin: 0; font-size: var(--g-fs-body); line-height: 1.3; font-weight: 700; }
 .g-tcard__pts { flex: none; font-size: var(--g-fs-label); color: var(--g-ink-70); font-variant-numeric: tabular-nums; }
 .g-tcard__desc { margin: 0; font-size: var(--g-fs-label); line-height: 1.45; color: var(--g-ink-70); }
 .g-tcard__hint { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--g-fs-label); color: var(--g-ink-70); }
 .g-tcard__hint svg, .g-tcard__done svg { flex: none; }
-.g-tcard__now { margin: 0; font-size: var(--g-fs-label); font-weight: 600; color: var(--g-area-ink); }
-.g-tcard__review { display: flex; align-items: center; gap: var(--g-sp-2); margin: 0; font-size: var(--g-fs-label); font-weight: 600; color: var(--g-ink-70); }
 .g-tcard__done { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--g-fs-label); font-weight: 600; color: var(--g-ok-ink); }
+.g-tcard__cta { display: inline-flex; align-items: center; gap: 2px; font-size: var(--g-fs-sm); font-weight: 700; color: var(--g-area-ink); }
+.g-tcard__cta svg { flex: none; }
+.g-tcard__action {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.g-tcard__secondary { position: relative; z-index: 1; align-self: flex-start; }
 .g-tcard--open {
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   border-color: transparent;
-  text-align: left;
-  font: inherit;
   box-shadow: 0 var(--g-base) 0 var(--g-area-deep);
   transition:
     transform var(--g-d-2) var(--g-spring),
@@ -396,18 +404,20 @@
     background-color var(--g-d-2) var(--g-ease);
 }
 .g-tcard--open:hover { border-color: transparent; background: color-mix(in srgb, var(--g-surface) 92%, #fff); }
-.g-tcard--open:active { transform: var(--g-press); box-shadow: 0 0 0 var(--g-area-deep); transition-duration: var(--g-d-1), var(--g-d-1), var(--g-d-2); transition-timing-function: var(--g-ease); }
-.g-tcard--open:focus-visible { outline: none; box-shadow: var(--g-focus-ring), 0 var(--g-base) 0 var(--g-area-deep); }
+.g-tcard--open:active:not(:has(.g-tcard__secondary:active)) { transform: var(--g-press); box-shadow: 0 0 0 var(--g-area-deep); transition-duration: var(--g-d-1), var(--g-d-1), var(--g-d-2); transition-timing-function: var(--g-ease); }
+.g-tcard--open:has(.g-tcard__action:focus-visible) { box-shadow: var(--g-focus-ring), 0 var(--g-base) 0 var(--g-area-deep); }
 .g-tcard--locked, .g-tcard[data-state='locked'] { background: var(--g-surface-dim); }
 .g-tcard--locked:hover, .g-tcard[data-state='locked']:hover { border-color: var(--g-line); }
 .g-tcard--locked h3, .g-tcard[data-state='locked'] h3 { font-weight: 500; color: var(--g-ink-70); }
+.g-tcard--locked .g-tcard__eyebrow, .g-tcard[data-state='locked'] .g-tcard__eyebrow { font-weight: 500; }
 .g-tcard[data-state='next'], .g-tcard[data-state='doing'] { border-color: var(--g-area); }
 .g-tcard[data-state='next']:hover, .g-tcard[data-state='doing']:hover { border-color: var(--g-area); }
+.g-tcard[data-state='next'] .g-tcard__eyebrow, .g-tcard[data-state='doing'] .g-tcard__eyebrow { color: var(--g-area-ink); }
 .g-tcard[data-state='doing'] { background: var(--g-area-tint); }
-/* Q8, Q9, Q12 · the card changes columns */
-.g-is-leaving { animation: liftOut var(--g-d-3) var(--g-ease) forwards; pointer-events: none; }
-.g-drop-in { animation: dropIn var(--g-d-4) var(--g-spring) backwards; }
-.g-drop-back { animation: dropBack var(--g-d-4) var(--g-spring) backwards; }
+.g-tcard[data-state='doing']:hover { background: color-mix(in srgb, var(--g-area-tint) 92%, #fff); }
+/* The card that just changed column drops into the new one; on the desktop
+   useFlip slides it from the old spot instead */
+.g-drop-in { animation: dropIn var(--g-d-3) var(--g-ease) backwards; }
 
 /* ---------- stamp: a floating sticker, never content ---------- */
 .g-stamp {
@@ -495,7 +505,9 @@
 /* ---------- progress bar: track in light ink, fill in the given color ---------- */
 .g-bar { position: relative; height: 8px; border-radius: var(--g-r-pill); background: var(--g-ink-08); overflow: hidden; }
 .g-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--g-bar-color, var(--g-area)); transition: width var(--g-d-5) var(--g-ease); }
-.g-bar--grow > span { animation: grow var(--g-d-5) var(--g-ease) backwards; }
+/* --grow fills the bar once when it mounts, after the card's own entrance
+   (--d is set on the card); from then on the width only follows the data */
+.g-bar--grow > span { animation: grow var(--g-d-5) var(--g-ease) var(--d, 0s) backwards; }
 .g-bar__label { margin: 0; font-size: var(--g-fs-label); color: var(--g-ink-70); }
 
 /* ---------- row of task nodes ---------- */
@@ -829,21 +841,35 @@
 
 /* ---------- screen 1 · sprint board ---------- */
 
-/* status bar: one clear line on a resting surface */
+/* status bar: the project, the task in hand with a node per task, the
+   deadline and the ranking line, all on a resting surface */
 .g-status-bar {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--g-sp-1);
-  padding: var(--g-sp-3) var(--g-sp-5);
+  gap: var(--g-sp-2);
+  padding: var(--g-sp-3) var(--g-sp-5) var(--g-sp-5);
   background: var(--g-surface);
   border: 1px solid var(--g-line);
   border-radius: var(--g-r-lg);
 }
-.g-status-bar__line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; font-size: var(--g-fs-sm); line-height: 28px; }
-.g-status-bar__sep { margin: 0 10px; color: var(--g-ink-70); }
-.g-timer { white-space: nowrap; }
-.g-timer__value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.g-status-bar__top { display: flex; align-items: center; justify-content: space-between; gap: var(--g-sp-3); width: 100%; }
+.g-status-bar__sprint { font-size: var(--g-fs-label); color: var(--g-ink-70); }
+.g-status-bar__title { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; }
+.g-status-bar__progress { display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-sp-2) var(--g-sp-5); }
+.g-status-bar__task { font-size: var(--g-fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.g-status-bar__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--g-sp-1) var(--g-sp-5); }
+.g-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  white-space: nowrap;
+  font-size: var(--g-fs-sm);
+  color: var(--g-ink-70);
+}
+.g-timer__icon { display: inline-flex; flex: none; }
+.g-timer__value { font-weight: 700; color: var(--g-ink); font-variant-numeric: tabular-nums; }
 .g-status-bar__rank {
   display: inline-flex;
   align-items: center;
@@ -864,7 +890,7 @@
 .g-status-bar__rank svg { transition: transform var(--g-d-2) var(--g-ease); }
 .g-status-bar__rank[aria-expanded='true'] svg { transform: rotate(180deg); }
 /* Inside the status bar the ranking expands inline, without a second frame */
-.g-status-bar .g-rank { padding: 0; background: none; border: 0; border-radius: 0; }
+.g-status-bar .g-rank { flex-basis: 100%; padding: 0; background: none; border: 0; border-radius: 0; }
 
 /* ---------- mascot Bit ---------- */
 
@@ -918,13 +944,12 @@
 .g-mascot:is(.is-hop, .is-cheer) .m-mouth { transform: scaleY(1); }
 .g-mascot.is-oops .m-all { animation: bitOops var(--g-d-4) var(--g-ease); }
 
-/* board: four trays on the lowered surface */
+/* board: four trays on the lowered surface; the header is the column name
+   with its count, no circle, and the helper says who owns the column */
 .g-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--g-sp-4); align-items: start; }
 .g-col { display: flex; flex-direction: column; gap: var(--g-sp-2); padding: var(--g-sp-4); background: var(--g-surface-dim); border-radius: var(--g-r-lg); }
-.g-col__head { display: flex; align-items: flex-start; gap: 10px; padding: 2px 4px 0; }
-.g-col__head .g-avatar { width: 28px; height: 28px; font-size: var(--g-fs-label); }
-.g-col__title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.g-col__title h2 {
+.g-col__head { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 0; }
+.g-col__head h2 {
   margin: 0;
   display: flex;
   align-items: baseline;
@@ -934,7 +959,7 @@
   line-height: 20px;
   font-weight: 700;
 }
-.g-col__count { color: var(--g-ink-70); font-weight: 600; font-variant-numeric: tabular-nums; }
+.g-col__count { font-size: var(--g-fs-label); color: var(--g-ink-70); font-weight: 600; font-variant-numeric: tabular-nums; }
 .g-col__helper { margin: 0; font-size: var(--g-fs-label); line-height: 18px; color: var(--g-ink-70); }
 .g-col__empty { margin: 0; padding: 10px 4px; font-size: var(--g-fs-sm); color: var(--g-ink-70); }
 
@@ -1569,17 +1594,8 @@ a.g-lesson__link:hover { border-color: var(--g-accent); }
 @keyframes dotFill { from { background-color: var(--g-ink-16); } to { background-color: var(--g-area); } }
 @keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
 
-@keyframes liftOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(70px, -10px) rotate(5deg) scale(0.95); } }
-@keyframes dropIn {
-  0% { opacity: 0; transform: translate(-60px, -12px) rotate(-5deg) scale(0.95); }
-  60% { opacity: 1; transform: translate(5px, 3px) rotate(1deg) scale(1.01); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes dropBack {
-  0% { opacity: 0; transform: translate(60px, -12px) rotate(5deg) scale(0.95); }
-  60% { opacity: 1; transform: translate(-5px, 3px) rotate(-1deg) scale(1.01); }
-  100% { opacity: 1; transform: none; }
-}
+/* The card that changed column falls 12px into the new one (phone) */
+@keyframes dropIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 
 /* Bit: a 4px hop; a 6 degree tilt that comes back */
 @keyframes bitHop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-4px); } }
@@ -1705,9 +1721,5 @@ a.g-lesson__link:hover { border-color: var(--g-accent); }
   .g-seg__count { font-weight: 400; font-variant-numeric: tabular-nums; }
   /* One column at a time; the active tab decides which */
   .g-col[data-active='off'] { display: none; }
-  /* No exit animation on the phone: the card hides, then drops into the next tab */
-  .g-is-leaving { animation: none; visibility: hidden; }
-  .g-status-bar { padding: 10px 16px; }
-  .g-status-bar__line { flex-direction: column; align-items: flex-start; }
-  .g-status-bar__sep { display: none; }
+  .g-status-bar { padding: 10px 16px 16px; }
 }

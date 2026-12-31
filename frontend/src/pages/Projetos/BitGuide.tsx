@@ -43,6 +43,9 @@ export function BitGuide({
   const [typingLine, setTypingLine] = useState(false);
   const [pausing, setPausing] = useState(false);
   const [started, setStarted] = useState(false);
+  // The entrance delay belongs to the first line only: a line that arrives
+  // after a reaction (the short typed one) enters the bubble at once.
+  const [entered, setEntered] = useState(false);
   const run = useRef(0);
   const timer = useRef<number | null>(null);
 
@@ -54,6 +57,11 @@ export function BitGuide({
   };
 
   useEffect(() => clearTimer, []);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setEntered(true), 600);
+    return () => window.clearTimeout(id);
+  }, []);
 
   // A typed line may wait for the entrance choreography before starting.
   useEffect(() => {
@@ -108,7 +116,12 @@ export function BitGuide({
       </span>
       <div className="g-bit__body">
         <span className="g-who">{t('projects.roleGuide')}</span>
-        <p className={`g-speech${bubbleTyping ? ' is-typing' : ''}`} aria-hidden="true">
+        <p
+          key={line}
+          className={`g-speech${bubbleTyping ? ' is-typing' : ''}`}
+          style={entered ? { ['--d' as string]: '0s' } : undefined}
+          aria-hidden="true"
+        >
           <span className="g-speech__full">{line}</span>
           <span className="g-speech__typed">{typing ? typed : line}</span>
         </p>

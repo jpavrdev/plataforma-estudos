@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ClockExam } from '../../components/Icons';
 import { bandFor, formatClock, formatClockLong, tickForBand, type Translate } from './clock';
 
 // The deadline as the status bar shows it. useNow does not fit: it starts empty
@@ -20,7 +21,8 @@ function useDeadline(deadline: number, firstNow: number): number {
 
 // role="timer" is a live region that is off by default: the time updates in
 // silence and the accessible name always spells the full precision, while the
-// visible text shows only the two units of the current band.
+// visible text shows only the two units of the current band. The clock icon
+// stays in every band; the text carries the meaning, never the color.
 export function SprintTimer({ deadline, firstNow }: { deadline: number; firstNow: number }) {
   const { t } = useTranslation();
   const ms = useDeadline(deadline, firstNow);
@@ -29,6 +31,9 @@ export function SprintTimer({ deadline, firstNow }: { deadline: number; firstNow
 
   return (
     <span className="g-timer" role="timer" aria-label={label}>
+      <span className="g-timer__icon" aria-hidden="true">
+        <ClockExam size={16} />
+      </span>
       {t('projects.deadlineLabel')} <span className="g-timer__value">{formatClock(ms, text)}</span>
     </span>
   );

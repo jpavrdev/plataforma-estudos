@@ -215,7 +215,6 @@ export function Projects() {
                 onMove={moveTask}
                 onOpenTask={setOpenTaskId}
                 onBackToCatalog={backToCatalog}
-                userInitials={getInitials(displayName)}
               />
             ) : (
               <div className="g-page">
@@ -233,6 +232,7 @@ export function Projects() {
               failed={failed}
               onRetry={reload}
               onChoose={setSelected}
+              userInitials={getInitials(displayName)}
             />
           )}
         </div>
@@ -274,17 +274,20 @@ type ProjectGroup = { product: string; variants: SprintCatalogEntry[] };
 const languageName = (language: string) => language.charAt(0).toUpperCase() + language.slice(1);
 
 // The catalog: the student browses the projects and picks one, which also
-// picks the language and the area it lives in.
+// picks the language and the area it lives in. The team stands to the right
+// of the title, so the student meets who they will work with before choosing.
 function SprintCatalog({
   entries,
   failed,
   onRetry,
   onChoose,
+  userInitials,
 }: {
   entries: SprintCatalogEntry[] | null;
   failed: boolean;
   onRetry: () => void;
   onChoose: (sprintId: string) => void;
+  userInitials: string;
 }) {
   const { t } = useTranslation();
   // Projects come in language twins sharing one product; the card shows a
@@ -337,6 +340,7 @@ function SprintCatalog({
           <h1>{t('projects.title')}</h1>
           <p>{t('projects.subtitle')}</p>
         </div>
+        <TeamList userInitials={userInitials} />
       </div>
 
       {!introSeen && (
@@ -371,9 +375,32 @@ function SprintCatalog({
   );
 }
 
-// One project of the catalog. With language twins the languages are text
-// buttons on their own line, below the area; the trail opens in a new tab and
-// says so; the progress bar only shows once something was delivered.
+// The team the student joins in every project: 32px avatars with name and
+// role, no pill.
+function TeamList({ userInitials }: { userInitials: string }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="g-team" aria-label={t('projects.teamAria')}>
+      <li>
+        <span className="g-avatar g-avatar--lia" aria-hidden="true">L</span>
+        <span className="g-team__who"><b>{t('projects.poName')}</b><small>{t('projects.rolePo')}</small></span>
+      </li>
+      <li>
+        <span className="g-avatar g-avatar--davi" aria-hidden="true">D</span>
+        <span className="g-team__who"><b>{t('projects.reviewerName')}</b><small>{t('projects.roleReviewer')}</small></span>
+      </li>
+      <li>
+        <span className="g-avatar g-avatar--you" aria-hidden="true">{userInitials}</span>
+        <span className="g-team__who"><b>{t('projects.you')}</b><small>{t('projects.roleDev')}</small></span>
+      </li>
+    </ul>
+  );
+}
+
+// One project of the catalog. The band carries the area and the task count;
+// with language twins the languages are text buttons on their own line right
+// below it; the trail opens in a new tab and says so; the bar grows once as
+// the card mounts and then only follows the data.
 function ProjectCard({
   group,
   picked,
@@ -389,74 +416,85 @@ function ProjectCard({
 }) {
   const { t } = useTranslation();
   const twins = group.variants.length > 1;
-  const pct = Math.round((picked.delivered / Math.max(1, picked.totalTasks)) * 100);
+  const pct = picked.over ? 100 : Math.round((picked.delivered / Math.max(1, picked.totalTasks)) * 100);
   const area = t(`projects.area_${picked.area}`);
+  const cls = ['g-card', 'g-enter', picked.over ? 'g-card--done' : ''].filter(Boolean).join(' ');
 
   return (
-    <article className="g-card g-enter" data-area={picked.area} style={{ ['--d' as string]: `${0.08 + order * 0.08}s` }}>
-      <h2 className="g-card__title">{group.product}</h2>
-      <p className="g-card__area">
-        {twins ? area : t('projects.areaLang', { area, lang: languageName(picked.language) })}
-      </p>
+    <article className={cls} data-area={picked.area} style={{ ['--d' as string]: `${0.08 + order * 0.08}s` }}>
+      <div className="g-card__band">
+        <span>{twins ? area : t('projects.areaLang', { area, lang: languageName(picked.language) })}</span>
+        <small>{t('projects.taskCount', { count: picked.totalTasks })}</small>
+      </div>
 
-      {twins && (
-        <div className="g-card__langs" role="group" aria-label={t('projects.langAria')}>
-          {group.variants.map((v) => (
-            <button
-              type="button"
-              className="g-card__lang"
-              key={v.id}
-              aria-pressed={v.language === picked.language}
-              onClick={() => onPickLanguage(v.language)}
+      <div className="g-card__body">
+        {twins && (
+          <div className="g-card__langs" role="group" aria-label={t('projects.langAria')}>
+            {group.variants.map((v) => (
+              <button
+                type="button"
+                className="g-card__lang"
+                key={v.id}
+                aria-pressed={v.language === picked.language}
+                onClick={() => onPickLanguage(v.language)}
+              >
+                {languageName(v.language)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <h2 className="g-card__title">{group.product}</h2>
+        <p className="g-card__summary">{picked.summary}</p>
+
+        {picked.recommendedTrail && (
+          <p className="g-card__before">
+            <span className="g-card__before-label">{t('projects.recommendedLabel')}:</span>
+            <a
+              className="g-card__trail"
+              href={`/trilhas/${picked.recommendedTrail.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              {languageName(v.language)}
-            </button>
-          ))}
+              <span>{picked.recommendedTrail.name}</span>
+              <span className="g-card__trail-hint">({t('projects.opensNewTab')})</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </a>
+          </p>
+        )}
+
+        <div className="g-card__progress">
+          <div className="g-bar g-bar--grow" aria-hidden="true">
+            <span style={{ width: `${pct}%` }} />
+          </div>
+          <p className="g-bar__label">
+            {picked.over ? (
+              <>
+                <Check size={14} aria-hidden="true" />
+                <span>{t('projects.catalogDone')}</span>
+              </>
+            ) : (
+              <span>{t('projects.catalogProgress', { done: picked.delivered, total: picked.totalTasks })}</span>
+            )}
+          </p>
         </div>
-      )}
 
-      <p className="g-card__summary">{picked.summary}</p>
-
-      {picked.recommendedTrail && (
-        <a
-          className="g-card__trail"
-          href={`/trilhas/${picked.recommendedTrail.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>{t('projects.recommendedLabel')}: {picked.recommendedTrail.name}</span>
-          <span className="g-card__trail-hint">({t('projects.opensNewTab')})</span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </a>
-      )}
-
-      {picked.delivered > 0 && (
-        <div className="g-card__bar" aria-hidden="true">
-          <span style={{ width: `${pct}%` }} />
+        <div className="g-card__foot">
+          <button
+            type="button"
+            className={`g-btn ${picked.over ? 'g-btn--secondary' : 'g-btn--primary'}`}
+            onClick={() => onChoose(picked.id)}
+          >
+            <span>
+              {picked.over
+                ? t('projects.catalogReview')
+                : picked.delivered > 0
+                  ? t('projects.catalogContinue')
+                  : t('projects.catalogStart')}
+            </span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
         </div>
-      )}
-
-      <div className="g-card__foot">
-        <span className="g-card__progress">
-          {picked.over ? (
-            <>
-              <Check size={14} aria-hidden="true" />
-              <span>{t('projects.catalogDone')}</span>
-            </>
-          ) : (
-            <span>{t('projects.catalogProgress', { done: picked.delivered, total: picked.totalTasks })}</span>
-          )}
-        </span>
-        <button type="button" className="g-btn g-btn--primary" onClick={() => onChoose(picked.id)}>
-          <span>
-            {picked.over
-              ? t('projects.catalogReview')
-              : picked.delivered > 0
-                ? t('projects.catalogContinue')
-                : t('projects.catalogStart')}
-          </span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
       </div>
     </article>
   );
